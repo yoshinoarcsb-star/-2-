@@ -61,6 +61,7 @@ details{border-bottom:1px solid var(--ln);padding:6px 0}summary{cursor:pointer;f
 <section id="setup" class="panel" hidden><h2>授業を準備する</h2><p class="hint">出題する単元と形式を選んで、ルームを作成します。</p>
   <div class="form">
     <div><label class="f" for="sub">教科</label><select id="sub"></select></div>
+    <div id="grdw" hidden><label class="f" for="grd">学年</label><select id="grd"></select></div>
     <div><label class="f" for="fld">分野</label><select id="fld"></select></div>
     <div class="full"><label class="f">単元 <small>複数選べます</small></label><div class="chips" id="units"></div></div>
     <div class="full"><label class="f">出題形式 <small>自己採点の問題は自動で除きます</small></label><div class="chips" id="fmts"></div></div>
@@ -124,13 +125,19 @@ function mark(p){document.querySelectorAll('#steps span').forEach((e,i)=>e.class
 
 /* ---- 準備 ---- */
 function fillSub(){
-  $('sub').innerHTML=[...new Set(UN.map(u=>u.s))].map(s=>`<option>${esc(s)}</option>`).join('');fillFld();
+  $('sub').innerHTML=[...new Set(UN.map(u=>u.s))].map(s=>`<option>${esc(s)}</option>`).join('');fillGrd();
   $('fmts').innerHTML=FM.map(f=>`<label><input type="checkbox" value="${f}" checked>${f}</label>`).join('');
 }
-function fillFld(){$('fld').innerHTML=[...new Set(UN.filter(u=>u.s===$('sub').value).map(u=>u.f))].map(f=>`<option>${esc(f)}</option>`).join('');fillUnits()}
+function fillGrd(){
+  const gs=[...new Set(UN.filter(u=>u.s===$('sub').value&&u.grade).map(u=>u.grade))].sort();
+  $('grdw').hidden=!gs.length;
+  $('grd').innerHTML='<option value="">すべての学年</option>'+gs.map(g=>`<option value="${g}">中${g}</option>`).join('');fillFld();
+}
+const inGrd=u=>!$('grd').value||u.grade===+$('grd').value;
+function fillFld(){$('fld').innerHTML=[...new Set(UN.filter(u=>u.s===$('sub').value&&inGrd(u)).map(u=>u.f))].map(f=>`<option>${esc(f)}</option>`).join('');fillUnits()}
 function fillUnits(){
-  const us=UN.filter(u=>u.s===$('sub').value&&u.f===$('fld').value).sort((a,b)=>a.n-b.n);
-  $('units').innerHTML=us.map(u=>`<label><input type="checkbox" value="${esc(u.id)}">${esc(u.name)}</label>`).join('');sum();
+  const us=UN.filter(u=>u.s===$('sub').value&&inGrd(u)&&u.f===$('fld').value).sort((a,b)=>(a.grade||0)-(b.grade||0)||a.n-b.n);
+  $('units').innerHTML=us.map(u=>`<label><input type="checkbox" value="${esc(u.id)}">${u.grade?`<small>中${u.grade}</small> `:''}${esc(u.name)}</label>`).join('');sum();
 }
 function pool(){
   const us=new Set([...document.querySelectorAll('#units input:checked')].map(i=>i.value));
@@ -138,7 +145,7 @@ function pool(){
   return D.filter(q=>us.has(q.uid)&&fs.has(q.f));
 }
 function sum(){const n=+$('cnt').value,a=pool().length;$('sn').textContent=n>0?Math.min(n,a,50):Math.min(a,50)}
-$('sub').onchange=fillFld;$('fld').onchange=fillUnits;$('units').onchange=sum;$('fmts').onchange=sum;$('cnt').oninput=sum;
+$('sub').onchange=fillGrd;$('grd').onchange=fillFld;$('fld').onchange=fillUnits;$('units').onchange=sum;$('fmts').onchange=sum;$('cnt').oninput=sum;
 $('ob').onclick=async()=>{
   let ws=pool();if(!ws.length){$('sm').textContent='単元を1つ以上選んでください';return}
   ws=shuf(ws);const n=+$('cnt').value;ws=ws.slice(0,n>0?Math.min(n,50):50);

@@ -66,6 +66,8 @@ const norm=s=>s.replace(/[₀-₉]/g,c=>SUB.indexOf(c)).replace(/[Ａ-Ｚａ-ｚ
 const normEq=s=>norm(s).split('→').map(x=>x.split('+').sort().join('+')).join('→');
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
 const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jsq=s=>esc(JSON.stringify(String(s)));// onclick属性に文字列引数を埋め込む用
 let KEY='quiz_v3',S,can=true,AUTH=null,OUT=[];
 function loadS(){S={done:{},miss:{},last:{},retry:{},activity:{},streak:{n:0,d:''}};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'));OUT=JSON.parse(localStorage.getItem(KEY+'_out')||'[]')}catch(e){can=false}}
 loadS();
@@ -82,25 +84,26 @@ function rHome(){
   const tot=D.length,dn=cnt(D),ms=D.filter(r=>S.miss[r.id]).length;
   $('s-home').innerHTML=`<header class="hd"><div class="eyebrow">STUDY NOTES</div><h1>一問一答</h1><p class="sub">暗記を、短い反復で確かなものに。</p></header>
   <div class="stats"><div><b>${dn}</b><span>/ ${tot} 正解済み</span></div><div><b>${streak()}</b><span>日 連続学習</span></div><div><b>${ms}</b><span>問 復習待ち</span></div></div>${bar(dn,tot)}<p class="sub progress-help">${PROGRESS_HELP}</p>
-  ${S.session?`<button class="btn" onclick="resumeSession()">続きから再開（${S.session.i+1} / ${S.session.questions.length}問）</button><p class="sub">中断した学習：${S.session.label}</p>`:''}
+  ${PK.length?'<div class="mt" style="margin:14px 0 4px">先生のおすすめ単元</div><div class="lst pickups">'+PK.map(id=>{const u=UM[id];return item(esc(u.name),D.filter(r=>r.uid===id),`studyPickup(${jsq(id)})`,esc(u.s+(u.grade?'・中'+u.grade:'')+'・'+u.f)+' ・ ')}).join('')+'</div>':''}
+  ${S.session?`<button class="btn" onclick="resumeSession()">続きから再開（${S.session.i+1} / ${S.session.questions.length}問）</button><p class="sub">中断した学習：${esc(S.session.label)}</p>`:''}
   <button class="btn ${S.session?'ghost':''}" onclick="P={s:'',grade:null,f:''};go('browse')">学習をはじめる</button>
   <button class="btn ghost" ${ms?'':'disabled'} onclick="T={label:'間違えた問題の復習',key:'review',rows:D.filter(r=>S.miss[r.id])};O={};go('ready')">間違えた問題を復習する</button>
   <button class="btn ghost" onclick="go('rec')">学習記録</button>
-  ${NET?`<button class="btn ghost" onclick="go('class')">授業に参加する</button><p class="sub" style="text-align:center;margin-top:14px">${AUTH.student.name}(${AUTH.student.number}) ・ <button class="lnk" onclick="logout()">ログアウト</button>${OUT.length?` ・ 未送信 ${OUT.length}件`:''}</p>`:''}`;
+  ${NET?`<button class="btn ghost" onclick="go('class')">授業に参加する</button><p class="sub" style="text-align:center;margin-top:14px">${esc(AUTH.student.name)}(${esc(AUTH.student.number)}) ・ <button class="lnk" onclick="logout()">ログアウト</button>${OUT.length?` ・ 未送信 ${OUT.length}件`:''}</p>`:''}`;
 }
 const item=(nm,rows,click,sub)=>`<button class="item" onclick="${click}"><div class="nm">${nm}</div><div class="mt">${sub||''}${rows.length}問 ・ 正解済み ${cnt(rows)}</div><span class="chev">›</span>${bar(cnt(rows),rows.length)}</button>`;
 const inU=f=>D.filter(r=>f(UM[r.uid]));
 const browseUnits=()=>UN.filter(u=>u.s===P.s&&(!P.grade||u.grade===P.grade)&&(!P.f||u.f===P.f));
 function rBrowse(){
   const subs=[...new Set(UN.map(u=>u.s))];let t,h;
-  if(!P.s){t='教科を選ぶ';h=subs.map(s=>item(s,inU(u=>u.s===s),`pick('s','${s}')`)).join('')}
+  if(!P.s){t='教科を選ぶ';h=subs.map(s=>item(esc(s),inU(u=>u.s===s),`pick('s',${jsq(s)})`)).join('')}
   else if(P.s==='理科'&&P.grade==null){t='理科 ― 学年を選ぶ';h=[0,1,2,3].map(g=>item(g?'中'+g:'すべての学年',inU(u=>u.s==='理科'&&(!g||u.grade===g)),`pick('grade',${g})`)).join('')}
-  else if(!P.f){t=P.s+(P.grade?'・中'+P.grade:'')+' ― 分野を選ぶ';h=[...new Set(browseUnits().map(u=>u.f))].map(f=>item(f,inU(u=>u.s===P.s&&(!P.grade||u.grade===P.grade)&&u.f===f),`pick('f','${f}')`)).join('')}
+  else if(!P.f){t=P.s+(P.grade?'・中'+P.grade:'')+' ― 分野を選ぶ';h=[...new Set(browseUnits().map(u=>u.f))].map(f=>item(esc(f),inU(u=>u.s===P.s&&(!P.grade||u.grade===P.grade)&&u.f===f),`pick('f',${jsq(f)})`)).join('')}
   else{
     const us=browseUnits();t=`${P.s}${P.grade?'・中'+P.grade:''}・${P.f} ― 単元を選ぶ`;
-    h=item('すべての単元',D.filter(r=>us.some(u=>u.id===r.uid)),`chooseField()`)+us.map(u=>item(u.name,D.filter(r=>r.uid===u.id),`choose('${u.name}','${u.id}')`,u.grade?'中'+u.grade+' ・ ':'')).join('');
+    h=item('すべての単元',D.filter(r=>us.some(u=>u.id===r.uid)),`chooseField()`)+us.map(u=>item(esc(u.name),D.filter(r=>r.uid===u.id),`choose(${jsq(u.name)},${jsq(u.id)})`,u.grade?'中'+u.grade+' ・ ':'')).join('');
   }
-  $('s-browse').innerHTML=`<h2>${t}</h2><div class="lst">${h}</div><button class="btn ghost" onclick="back()">戻る</button>`;
+  $('s-browse').innerHTML=`<h2>${esc(t)}</h2><div class="lst">${h}</div><button class="btn ghost" onclick="back()">戻る</button>`;
 }
 function pick(k,v){P[k]=v;if(k==='s'){P.grade=null;P.f=''}if(k==='grade')P.f='';go('browse')}
 function back(){
@@ -113,16 +116,17 @@ function chooseField(){
   const ids=new Set(browseUnits().map(u=>u.id));
   T={label:(P.grade?'中'+P.grade+'・':'')+P.f+'（すべての単元）',key:P.s+'-'+P.f+(P.grade?'-grade'+P.grade:''),serverKey:P.s+'-'+P.f,origin:'browse',rows:D.filter(r=>ids.has(r.uid))};O={};go('ready');
 }
+function studyPickup(id){const u=UM[id];P={s:u.s,grade:u.grade||null,f:u.f};choose(u.name,id,'home')}
 function studyFromRecord(id){const u=UM[id];P={s:u.s,grade:u.grade||null,f:u.f};choose(u.name,id,'rec')}
 function rReady(){
   const n=T.rows.length,hasEq=T.rows.some(r=>r.f==='ボタン'&&r.a.includes('→'));
-  $('s-ready').innerHTML=`<h2>${T.label}</h2><p class="sub" style="text-align:center">${n}問 ・ 正解済み ${cnt(T.rows)}問</p>${bar(cnt(T.rows),n)}<p class="sub progress-help">${PROGRESS_HELP}</p>
+  $('s-ready').innerHTML=`<h2>${esc(T.label)}</h2><p class="sub" style="text-align:center">${n}問 ・ 正解済み ${cnt(T.rows)}問</p>${bar(cnt(T.rows),n)}<p class="sub progress-help">${PROGRESS_HELP}</p>
   <label class="chk"><input type="checkbox" id="o-sh" ${O.shuffle===false?'':'checked'}> 順番をシャッフルする</label>
   <label class="chk"><input type="checkbox" id="o-sk" ${O.skip?'checked':''}> 正解済みの問題を除く</label>
   ${hasEq?`<label class="chk"><input type="checkbox" id="o-eq" ${O.eq?'checked':''}> 反応式は選択式でなく記入式で出題する</label>`:''}
   <label class="chk">出題数　<select class="in" id="o-n" style="width:auto;padding:6px"><option value="10">10問</option><option value="20">20問</option><option value="0">すべて</option></select></label>
   <p class="sub" id="o-msg" style="color:var(--ng)"></p>
-  <button class="btn" id="o-start" onclick="start()">10問をはじめる</button><button class="btn ghost" onclick="go(T.key==='review'?'home':T.origin==='rec'?'rec':'browse')">${T.key==='review'?'ホームへ戻る':T.origin==='rec'?'学習記録へ戻る':'単元選択へ戻る'}</button>`;
+  <button class="btn" id="o-start" onclick="start()">10問をはじめる</button><button class="btn ghost" onclick="go(T.key==='review'||T.origin==='home'?'home':T.origin==='rec'?'rec':'browse')">${T.key==='review'||T.origin==='home'?'ホームへ戻る':T.origin==='rec'?'学習記録へ戻る':'単元選択へ戻る'}</button>`;
   $('o-n').value=String(O.count??10);$('o-n').onchange=updateReady;$('o-sk').onchange=updateReady;updateReady();
 }
 function updateReady(){
@@ -176,15 +180,15 @@ function questionHint(format,live=false){
 }
 function rQ(){
   const r=Q.l[Q.i];lock=false;picked=null;ch='';sl=r.b.map(()=>'');
-  let h=`<div class="qtop"><button class="lnk" onclick="pauseSession()">‹ 中断</button><span>${Q.i+1} / ${Q.l.length}</span></div>${bar(Q.i,Q.l.length)}<div class="qmeta">${UM[r.uid].name} ・ ${FMT[r.f]}</div><h2 class="q" style="text-align:left">${r.q}</h2>`+questionHint(r.f);
-  const ob=(o,fn)=>`<button class="opt" data-o="${o}" onclick="${fn}(this)">${o}</button>`,grid=a=>`<div class="opts ${Math.max(...a.map(x=>x.length))>14?'one':''}">`;
+  let h=`<div class="qtop"><button class="lnk" onclick="pauseSession()">‹ 中断</button><span>${Q.i+1} / ${Q.l.length}</span></div>${bar(Q.i,Q.l.length)}<div class="qmeta">${esc(UM[r.uid].name)} ・ ${FMT[r.f]}</div><h2 class="q" style="text-align:left">${esc(r.q)}</h2>`+questionHint(r.f);
+  const ob=(o,fn)=>`<button class="opt" data-o="${esc(o)}" onclick="${fn}(this)">${esc(o)}</button>`,grid=a=>`<div class="opts ${Math.max(...a.map(x=>x.length))>14?'one':''}">`;
   if(r.f==='自己採点')h+=`<button class="btn" onclick="fin(null)">答えを見る</button>`;
   else if(r.f==='入力'||r.f==='反応式')h+=`<input class="in" id="in" autocomplete="off" placeholder="${r.f==='反応式'?'例: 2H2O → 2H2 + O2':'答えを入力'}"><button class="btn" onclick="gText()">解答する</button>`;
   else if(r.f==='ボタン'){const a=shuf([r.a,...r.w]);h+=grid(a)+a.map(o=>ob(o,'pk')).join('')+'</div>'}
   else if(r.f==='複数選択'){const a=shuf([...r.a.split('／'),...r.w]);h+=grid(a)+a.map(o=>ob(o,'tg')).join('')+'</div><button class="btn" onclick="gMulti()">解答する</button>'}
   else{
     const p=r.s.split(/【[①②]】/);
-    h+='<p style="line-height:2.2">'+p.map((x,k)=>x+(k<p.length-1?`<button class="slot" id="s${k}" onclick="clr(${k})">　</button>`:'')).join('')+'</p>';
+    h+='<p style="line-height:2.2">'+p.map((x,k)=>esc(x)+(k<p.length-1?`<button class="slot" id="s${k}" onclick="clr(${k})">　</button>`:'')).join('')+'</p>';
     const bk=shuf([...new Set([...r.b.flat(),...r.d])]);h+=grid(bk)+bk.map(o=>ob(o,'put')).join('')+'</div><button class="btn" onclick="gFill()">解答する</button>';
   }
   $('s-quiz').innerHTML=h+'<div id="res"></div>';
@@ -210,7 +214,7 @@ function fin(ok){
   lock=true;const r=Q.l[Q.i],mc=r.a.split('／');
   document.querySelectorAll('.opt').forEach(b=>{const o=b.dataset.o,c=r.f==='複数選択'?mc.includes(o):o===r.a;if(r.f==='ボタン'||r.f==='複数選択'){b.classList.toggle('ok',c);b.classList.toggle('ng',!c&&b.classList.contains('sel'))}});
   r.b.forEach((a,k)=>$('s'+k).classList.add(a.includes(sl[k])?'ok':'ng'));
-  let h=`<div class="fb ${ok===null?'':ok?'ok':'ng'}">${ok===null?'':`<b class="${ok?'ok':'ng'}">${ok?'正解':'不正解'}</b><br>`}<span class="mt">正解</span><br>${r.a}</div>`;
+  let h=`<div class="fb ${ok===null?'':ok?'ok':'ng'}">${ok===null?'':`<b class="${ok?'ok':'ng'}">${ok?'正解':'不正解'}</b><br>`}<span class="mt">正解</span><br>${esc(r.a)}</div>`;
   if(ok===null)h+=`<button class="btn" onclick="mark(true)">覚えていた</button><button class="btn ghost" onclick="mark(false)">覚えていなかった</button>`;
   else if(ok)h+=`<button class="btn" onclick="mark(true)">次へ</button>`;
   else h+=`<button class="btn" onclick="mark(false)">次へ</button>`+(['入力','反応式'].includes(r.f)?'<button class="btn ghost" onclick="mark(true)">自分では正解だった</button>':'');
@@ -228,7 +232,7 @@ function finish(){
   if(S.streak.d!==t)S.streak={n:S.streak.d===day(1)?S.streak.n+1:1,d:t};
   if(Q.retry)S.retry[T.key]={c:Q.sc,t:n,d:t};else{S.last[T.key]={c:Q.sc,t:n,d:t};delete S.retry[T.key]}delete S.session;save();flush();
   $('s-result').innerHTML=`<h2>${Q.retry?'復習結果':'結果'}</h2><div class="big">${Q.sc}<small> / ${n}</small></div><p class="sub" style="text-align:center">正答率 ${Math.round(Q.sc/n*100)}%</p>${bar(Q.sc,n)}
-  ${Q.wr.length?'<div class="mt" style="margin:14px 0 4px">間違えた問題</div>'+Q.wr.map(r=>`<div class="row"><span>${r.q}</span><span style="color:var(--ac);text-align:right">${r.a}</span></div>`).join(''):'<p class="sub" style="text-align:center;color:var(--ok)">すべて正解です</p>'}
+  ${Q.wr.length?'<div class="mt" style="margin:14px 0 4px">間違えた問題</div>'+Q.wr.map(r=>`<div class="row"><span>${esc(r.q)}</span><span style="color:var(--ac);text-align:right">${esc(r.a)}</span></div>`).join(''):'<p class="sub" style="text-align:center;color:var(--ok)">すべて正解です</p>'}
   <button class="btn" ${Q.wr.length?'':'hidden'} onclick="begin(Q.wr,true)">間違えた問題をやり直す</button>
   <button class="btn ghost" onclick="go('ready')">同じ設定でもう一度</button><button class="btn ghost" onclick="go('home')">ホームへ</button>`;
   go('result');
@@ -246,7 +250,7 @@ function setRecFilter(key,value){
   rRec();$('rec-'+key)?.focus();
 }
 function rRec(message=''){
-  const options=(values,selected)=>'<option value="">すべて</option>'+values.map(v=>`<option value="${v}" ${String(v)===selected?'selected':''}>${typeof v==='number'?'中'+v:v}</option>`).join('');
+  const options=(values,selected)=>'<option value="">すべて</option>'+values.map(v=>`<option value="${esc(v)}" ${String(v)===selected?'selected':''}>${typeof v==='number'?'中'+v:esc(v)}</option>`).join('');
   const fields=[...new Set(UN.filter(u=>(!RF.s||u.s===RF.s)&&(!RF.grade||u.grade===Number(RF.grade))).map(u=>u.f))];
   const rowsByUnit=D.reduce((a,q)=>{(a[q.uid]??=[]).push(q);return a},{});
   const hasRecord=u=>!!(S.last[u.id]||S.retry[u.id]||S.activity[u.id]||rowsByUnit[u.id]?.some(q=>S.done[q.id]||S.miss[q.id]));
@@ -260,7 +264,7 @@ function rRec(message=''){
   </div>
   <div class="rec-summary"><p class="sub" role="status">${units.length} / ${UN.length}単元を表示</p><button class="lnk" onclick="RF={s:'',grade:'',f:''};rRec();$('rec-s').focus()">絞り込みを解除</button></div>
   <p class="sub" id="rec-order">日付のある記録が新しい順です。未学習の単元は下に表示します。</p><p class="sub progress-help">${PROGRESS_HELP}</p>
-  <div class="lst rec-list" role="region" aria-label="単元別の学習記録" aria-describedby="rec-order">`+(units.length?units.map(u=>{const rs=rowsByUnit[u.id]||[],l=S.last[u.id],r=S.retry[u.id];return `<div class="item" data-unit="${u.id}" style="cursor:default"><div class="nm">${u.s}${u.grade?'・中'+u.grade:''}・${u.f}　${u.name}</div><div class="mt">正解済み ${cnt(rs)} / ${rs.length}問 ・ ${l?`前回 ${l.c} / ${l.t}(${l.d})`:hasRecord(u)?'学習記録あり（単元別の成績なし）':'未学習'}${r?`<br>やり直し ${r.c} / ${r.t}(${r.d})`:''}</div>${bar(cnt(rs),rs.length)}<button class="btn ghost" aria-label="${u.name}を学習する" onclick="studyFromRecord('${u.id}')">この単元を学習する</button></div>`}).join(''):'<p class="sub rec-empty">条件に合う単元がありません。絞り込みを解除して確認してください。</p>')+`</div>
+  <div class="lst rec-list" role="region" aria-label="単元別の学習記録" aria-describedby="rec-order">`+(units.length?units.map(u=>{const rs=rowsByUnit[u.id]||[],l=S.last[u.id],r=S.retry[u.id];return `<div class="item" data-unit="${esc(u.id)}" style="cursor:default"><div class="nm">${esc(u.s)}${u.grade?'・中'+u.grade:''}・${esc(u.f)}　${esc(u.name)}</div><div class="mt">正解済み ${cnt(rs)} / ${rs.length}問 ・ ${l?`前回 ${l.c} / ${l.t}(${l.d})`:hasRecord(u)?'学習記録あり（単元別の成績なし）':'未学習'}${r?`<br>やり直し ${r.c} / ${r.t}(${r.d})`:''}</div>${bar(cnt(rs),rs.length)}<button class="btn ghost" aria-label="${esc(u.name)}を学習する" onclick="studyFromRecord(${jsq(u.id)})">この単元を学習する</button></div>`}).join(''):'<p class="sub rec-empty">条件に合う単元がありません。絞り込みを解除して確認してください。</p>')+`</div>
   <p class="sub">ここで消せるのは、この端末の学習記録だけです。${NET?'サーバーの記録は残り、次回の読み込みで再び表示されることがあります。全体の進捗リセットは先生に依頼してください。未送信の解答も保持されます。':''}</p>
   <button class="btn ghost" onclick="clearLocalProgress()">この端末の学習記録を消去</button>
   <button class="btn" onclick="go('home')">ホームへ</button>`;
@@ -278,7 +282,12 @@ async function api(body,tries=2){
   }
 }
 const AKEY='quiz_auth';
-function useUser(a){AUTH=a;KEY='quiz_v3_'+a.student.number;RF={s:'',grade:'',f:''};loadS()}
+let PK=[];
+async function loadPickups(){
+  const r=await api({action:'pickups',token:AUTH.token},0);
+  if(r.result==='success'&&Array.isArray(r.pickups)){PK=[...new Set(r.pickups.map(String))].filter(id=>UM[id]);if($('s-home').classList.contains('on'))rHome()}
+}
+function useUser(a){AUTH=a;PK=[];KEY='quiz_v3_'+a.student.number;RF={s:'',grade:'',f:''};loadS()}
 async function sync(){
   const r=await api({action:'loadProgress',token:AUTH.token});
   if(r.result==='error'&&r.message==='invalid_token'){logout(true);return false}
@@ -307,7 +316,7 @@ async function doLogin(){
   const r=await api({action:'login',number:n,passcode:p});$('lb').disabled=false;
   if(r.result!=='success'){$('lm').textContent={too_many_attempts:'失敗が続いたため、しばらく使えません。時間をおいてください。',network:'通信できません。電波の良い場所でやり直してください。'}[r.message]||'生徒番号または合言葉が違います。';return}
   const a={token:r.token,student:r.student};try{localStorage.setItem(AKEY,JSON.stringify(a))}catch(e){}
-  useUser(a);await sync();go('home');flush();
+  useUser(a);await sync();go('home');flush();loadPickups();
 }
 function logout(expired){save();AUTH=null;try{localStorage.removeItem(AKEY)}catch(e){}KEY='quiz_v3';loadS();go('login');if(expired)rLogin('ログインの有効期限が切れました。もう一度ログインしてください。')}
 /* ---------- 授業参加 ---------- */
@@ -329,13 +338,13 @@ async function cPoll(){
 function cShow(r){
   const m=r.room,k=m.status+':'+m.current_index+':'+(cDone[m.current_index]?1:0);if(k===cK)return;cK=k;cIdx=m.current_index;
   const msg=s=>`<p class="sub" style="text-align:center;margin:40px 0">${s}</p>`;
-  let h=`<div class="qtop"><span>${m.title||'授業'}</span><span>${m.status==='lobby'?'':`${m.current_index+1} / ${m.question_count}`}</span></div>`;
+  let h=`<div class="qtop"><span>${esc(m.title||'授業')}</span><span>${m.status==='lobby'?'':`${m.current_index+1} / ${m.question_count}`}</span></div>`;
   if(m.status==='lobby')h+=msg('講師の開始を待っています…');
   else if(m.status==='paused')h+=msg('一時停止中です。');
   else if(m.status==='question')h+=cQ(r.q,m);
   else if(m.status==='reveal'||m.status==='finished'){
-    const v=r.reveal;h+=`<h2 class="q" style="text-align:left">${r.q?r.q.q:''}</h2>`;
-    if(v)h+=`<div class="fb ${v.mine?(v.mine.is_correct?'ok':'ng'):''}">${v.mine?`<b class="${v.mine.is_correct?'ok':'ng'}">${v.mine.is_correct?'正解':'不正解'}</b><br>`:'<span class="mt">未回答</span><br>'}<span class="mt">正解</span><br>${v.answer}</div>`;
+    const v=r.reveal;h+=`<h2 class="q" style="text-align:left">${esc(r.q?r.q.q:'')}</h2>`;
+    if(v)h+=`<div class="fb ${v.mine?(v.mine.is_correct?'ok':'ng'):''}">${v.mine?`<b class="${v.mine.is_correct?'ok':'ng'}">${v.mine.is_correct?'正解':'不正解'}</b><br>`:'<span class="mt">未回答</span><br>'}<span class="mt">正解</span><br>${esc(v.answer)}</div>`;
     if(m.status==='finished')h+=msg('授業は終了しました。お疲れさまでした。');
   }else h+=msg('授業は終了しました。');
   h+=['finished','closed'].includes(m.status)?`<button class="btn" onclick="R=null;go('home')">ホームへ</button>`:`<button class="lnk" style="margin-top:16px" onclick="R=null;clearTimeout(cT);go('home')">‹ 退出する</button>`;
@@ -343,13 +352,13 @@ function cShow(r){
 }
 function cQ(q,m){
   lock=false;sl=Array(q.n||0).fill('');
-  let h=`<h2 class="q" style="text-align:left">${q.q}</h2>`;
+  let h=`<h2 class="q" style="text-align:left">${esc(q.q)}</h2>`;
   if(cDone[m.current_index])return h+'<p class="sub" style="text-align:center">回答を送信しました。結果の発表をお待ちください。</p>';
   h+=questionHint(q.f,true);
-  const o=fn=>`<div class="opts ${Math.max(0,...(q.opts||[]).map(x=>x.length))>14?'one':''}">`+(q.opts||[]).map(x=>`<button class="opt" data-o="${x}" onclick="${fn}(this)">${x}</button>`).join('')+'</div>';
+  const o=fn=>`<div class="opts ${Math.max(0,...(q.opts||[]).map(x=>x.length))>14?'one':''}">`+(q.opts||[]).map(x=>`<button class="opt" data-o="${esc(x)}" onclick="${fn}(this)">${esc(x)}</button>`).join('')+'</div>';
   if(q.f==='ボタン')h+=o('cPick');
   else if(q.f==='複数選択')h+=o('tg')+`<button class="btn" onclick="cSend([...document.querySelectorAll('.opt.sel')].map(b=>b.dataset.o))">送信する</button>`;
-  else if(q.f==='穴埋め'){const p=q.s.split(/【[①②]】/);h+='<p style="line-height:2.2">'+p.map((x,k)=>x+(k<p.length-1?`<button class="slot" id="s${k}" onclick="clr(${k})">　</button>`:'')).join('')+'</p>'+o('put')+`<button class="btn" onclick="if(!sl.includes(''))cSend(sl.slice())">送信する</button>`}
+  else if(q.f==='穴埋め'){const p=q.s.split(/【[①②]】/);h+='<p style="line-height:2.2">'+p.map((x,k)=>esc(x)+(k<p.length-1?`<button class="slot" id="s${k}" onclick="clr(${k})">　</button>`:'')).join('')+'</p>'+o('put')+`<button class="btn" onclick="if(!sl.includes(''))cSend(sl.slice())">送信する</button>`}
   else h+=`<input class="in" id="ci" autocomplete="off"><button class="btn" onclick="cSend($('ci').value)">送信する</button>`;
   return h;
 }
@@ -363,7 +372,7 @@ async function cSend(v){
 async function boot(){
   if(!NET){rHome();return}
   let a=null;try{a=JSON.parse(localStorage.getItem(AKEY)||'null')}catch(e){}
-  if(a&&a.token){useUser(a);if(await sync()){go('home');flush();return}}
+  if(a&&a.token){useUser(a);if(await sync()){go('home');flush();loadPickups();return}}
   go('login');
 }
 boot();
