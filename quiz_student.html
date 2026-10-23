@@ -24,7 +24,13 @@ h1{font-size:28px;margin:4px 0;letter-spacing:.14em}h2{font-size:19px;margin:0 0
 .lnk{background:none;border:0;color:var(--mu);font:inherit;cursor:pointer;padding:0}
 .item{display:block;width:100%;text-align:left;font:inherit;color:var(--tx);background:transparent;border:1px solid var(--ln);border-radius:10px;padding:12px 14px 0;margin:8px 0;cursor:pointer;position:relative}
 .item:hover{border-color:var(--ac)}.nm{font-weight:600}.mt{font-size:12px;color:var(--mu)}.chev{position:absolute;right:14px;top:14px;color:var(--mu)}
-.item .trk{margin:10px 0 12px}.lst{max-height:62vh;overflow-y:auto}
+.item .trk{margin:10px 0 12px}.lst{margin:8px 0 16px}
+.rec-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.rec-filters .rec-filter{min-width:0}.rec-filters label{font-size:13px;font-weight:600}.rec-filters .in{display:block;font-size:15px;min-height:44px;padding:8px;margin-top:4px}
+.rec-filter:last-child{grid-column:1/-1}.rec-summary{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:8px 0}
+.rec-summary .lnk{min-height:44px;color:var(--ac);text-decoration:underline;flex-shrink:0}
+.rec-list{margin:8px 0 16px}.rec-list .item{overflow-wrap:anywhere}.rec-list .item:hover{border-color:var(--ln)}.rec-empty{padding:20px 0}.rec-filters :focus-visible,.rec-summary :focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.qhint{margin:0 0 14px}.progress-help{margin:8px 0 14px}
 .qtop{display:flex;justify-content:space-between;font-size:12px;color:var(--mu)}
 .qmeta{font-size:11px;letter-spacing:.14em;color:var(--gd)}
 .q{font-size:20px;line-height:1.6;margin:6px 0 16px}
@@ -53,6 +59,7 @@ const API_URL='https://fmcpuvelgxectfxtzzzg.supabase.co/functions/v1/swift-worke
 const NET=!!API_URL;
 let ch='';
 const UM=Object.fromEntries(UN.map(u=>[u.id,u]));
+const DM=Object.fromEntries(D.map(q=>[q.id,q]));
 const FMT={入力:'記入',反応式:'反応式',ボタン:'選択',複数選択:'複数選択',穴埋め:'語群から選ぶ',自己採点:'自己採点'};
 const SUB='₀₁₂₃₄₅₆₇₈₉';
 const norm=s=>s.replace(/[₀-₉]/g,c=>SUB.indexOf(c)).replace(/[Ａ-Ｚａ-ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\s　、,，。]/g,'').replace(/->|=>|＝>|＞|>|⟶/g,'→').replace(/：/g,':');
@@ -60,57 +67,71 @@ const normEq=s=>norm(s).split('→').map(x=>x.split('+').sort().join('+')).join(
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
 const $=id=>document.getElementById(id);
 let KEY='quiz_v3',S,can=true,AUTH=null,OUT=[];
-function loadS(){S={done:{},miss:{},last:{},streak:{n:0,d:''}};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'));OUT=JSON.parse(localStorage.getItem(KEY+'_out')||'[]')}catch(e){can=false}}
+function loadS(){S={done:{},miss:{},last:{},retry:{},activity:{},streak:{n:0,d:''}};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'));OUT=JSON.parse(localStorage.getItem(KEY+'_out')||'[]')}catch(e){can=false}}
 loadS();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'_out',JSON.stringify(OUT))}catch(e){can=false;$('warn').hidden=false}};
 if(!can)$('warn').hidden=false;
 const day=o=>new Date(Date.now()-o*864e5).toLocaleDateString('sv');
 const streak=()=>[day(0),day(1)].includes(S.streak.d)?S.streak.n:0;
 const cnt=rows=>rows.filter(r=>S.done[r.id]).length;
+const PROGRESS_HELP='正解済みは、直近の解答で正解した問題数です。自己採点の結果も含みます。';
 const bar=(a,b)=>`<div class="trk"><i style="width:${b?a/b*100:0}%"></i></div>`;
-let P={s:'',f:''},T=null,Q=null,O={},lock=false,sl=[],picked=null,rst=false;
+let P={s:'',grade:null,f:''},T=null,Q=null,O={},lock=false,sl=[],picked=null;
 function go(n){document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id==='s-'+n));({home:rHome,browse:rBrowse,ready:rReady,rec:rRec,login:rLogin,class:rClass})[n]?.();scrollTo(0,0)}
 function rHome(){
   const tot=D.length,dn=cnt(D),ms=D.filter(r=>S.miss[r.id]).length;
   $('s-home').innerHTML=`<header class="hd"><div class="eyebrow">STUDY NOTES</div><h1>一問一答</h1><p class="sub">暗記を、短い反復で確かなものに。</p></header>
-  <div class="stats"><div><b>${dn}</b><span>/ ${tot} 覚えた問題</span></div><div><b>${streak()}</b><span>日 連続学習</span></div><div><b>${ms}</b><span>問 復習待ち</span></div></div>${bar(dn,tot)}
-  <button class="btn" onclick="P={s:'',f:''};go('browse')">学習をはじめる</button>
-  <button class="btn ghost" ${ms?'':'disabled'} onclick="T={label:'間違えた問題の復習',key:'review',rows:D.filter(r=>S.miss[r.id])};go('ready')">間違えた問題を復習する</button>
+  <div class="stats"><div><b>${dn}</b><span>/ ${tot} 正解済み</span></div><div><b>${streak()}</b><span>日 連続学習</span></div><div><b>${ms}</b><span>問 復習待ち</span></div></div>${bar(dn,tot)}<p class="sub progress-help">${PROGRESS_HELP}</p>
+  ${S.session?`<button class="btn" onclick="resumeSession()">続きから再開（${S.session.i+1} / ${S.session.questions.length}問）</button><p class="sub">中断した学習：${S.session.label}</p>`:''}
+  <button class="btn ${S.session?'ghost':''}" onclick="P={s:'',grade:null,f:''};go('browse')">学習をはじめる</button>
+  <button class="btn ghost" ${ms?'':'disabled'} onclick="T={label:'間違えた問題の復習',key:'review',rows:D.filter(r=>S.miss[r.id])};O={};go('ready')">間違えた問題を復習する</button>
   <button class="btn ghost" onclick="go('rec')">学習記録</button>
   ${NET?`<button class="btn ghost" onclick="go('class')">授業に参加する</button><p class="sub" style="text-align:center;margin-top:14px">${AUTH.student.name}(${AUTH.student.number}) ・ <button class="lnk" onclick="logout()">ログアウト</button>${OUT.length?` ・ 未送信 ${OUT.length}件`:''}</p>`:''}`;
 }
-const item=(nm,rows,click,sub)=>`<button class="item" onclick="${click}"><div class="nm">${nm}</div><div class="mt">${sub||''}${rows.length}問 ・ 覚えた ${cnt(rows)}</div><span class="chev">›</span>${bar(cnt(rows),rows.length)}</button>`;
+const item=(nm,rows,click,sub)=>`<button class="item" onclick="${click}"><div class="nm">${nm}</div><div class="mt">${sub||''}${rows.length}問 ・ 正解済み ${cnt(rows)}</div><span class="chev">›</span>${bar(cnt(rows),rows.length)}</button>`;
 const inU=f=>D.filter(r=>f(UM[r.uid]));
+const browseUnits=()=>UN.filter(u=>u.s===P.s&&(!P.grade||u.grade===P.grade)&&(!P.f||u.f===P.f));
 function rBrowse(){
   const subs=[...new Set(UN.map(u=>u.s))];let t,h;
   if(!P.s){t='教科を選ぶ';h=subs.map(s=>item(s,inU(u=>u.s===s),`pick('s','${s}')`)).join('')}
-  else if(!P.f){t=P.s+' ― 分野を選ぶ';h=[...new Set(UN.filter(u=>u.s===P.s).map(u=>u.f))].map(f=>item(f,inU(u=>u.s===P.s&&u.f===f),`pick('f','${f}')`)).join('')}
+  else if(P.s==='理科'&&P.grade==null){t='理科 ― 学年を選ぶ';h=[0,1,2,3].map(g=>item(g?'中'+g:'すべての学年',inU(u=>u.s==='理科'&&(!g||u.grade===g)),`pick('grade',${g})`)).join('')}
+  else if(!P.f){t=P.s+(P.grade?'・中'+P.grade:'')+' ― 分野を選ぶ';h=[...new Set(browseUnits().map(u=>u.f))].map(f=>item(f,inU(u=>u.s===P.s&&(!P.grade||u.grade===P.grade)&&u.f===f),`pick('f','${f}')`)).join('')}
   else{
-    const us=UN.filter(u=>u.s===P.s&&u.f===P.f);t=`${P.s}・${P.f} ― 単元を選ぶ`;
-    h=item('すべての単元',inU(u=>u.s===P.s&&u.f===P.f),`choose('${P.f}(すべて)','${P.s}-${P.f}')`)+us.map(u=>item(`<span class="mt">${u.n}</span>　${u.name}`,D.filter(r=>r.uid===u.id),`choose('${u.name}','${u.id}')`)).join('');
+    const us=browseUnits();t=`${P.s}${P.grade?'・中'+P.grade:''}・${P.f} ― 単元を選ぶ`;
+    h=item('すべての単元',D.filter(r=>us.some(u=>u.id===r.uid)),`chooseField()`)+us.map(u=>item(u.name,D.filter(r=>r.uid===u.id),`choose('${u.name}','${u.id}')`,u.grade?'中'+u.grade+' ・ ':'')).join('');
   }
   $('s-browse').innerHTML=`<h2>${t}</h2><div class="lst">${h}</div><button class="btn ghost" onclick="back()">戻る</button>`;
 }
-function pick(k,v){P[k]=v;if(k==='s'){const f=[...new Set(UN.filter(u=>u.s===v).map(u=>u.f))];if(f.length===1)P.f=f[0]}go('browse')}
+function pick(k,v){P[k]=v;if(k==='s'){P.grade=null;P.f=''}if(k==='grade')P.f='';go('browse')}
 function back(){
   if(!P.s)return go('home');
-  const multi=new Set(UN.filter(u=>u.s===P.s).map(u=>u.f)).size>1;
-  if(P.f&&multi)P.f='';else{P.s='';P.f=''}
+  if(P.f)P.f='';else if(P.s==='理科'&&P.grade!=null)P.grade=null;else P={s:'',grade:null,f:''};
   go('browse');
 }
-function choose(label,key){T={label,key,rows:D.filter(r=>r.uid===key||(UM[r.uid].s+'-'+UM[r.uid].f)===key)};go('ready')}
+function choose(label,key,origin='browse'){T={label,key,origin,rows:D.filter(r=>r.uid===key)};O={};go('ready')}
+function chooseField(){
+  const ids=new Set(browseUnits().map(u=>u.id));
+  T={label:(P.grade?'中'+P.grade+'・':'')+P.f+'（すべての単元）',key:P.s+'-'+P.f+(P.grade?'-grade'+P.grade:''),serverKey:P.s+'-'+P.f,origin:'browse',rows:D.filter(r=>ids.has(r.uid))};O={};go('ready');
+}
+function studyFromRecord(id){const u=UM[id];P={s:u.s,grade:u.grade||null,f:u.f};choose(u.name,id,'rec')}
 function rReady(){
   const n=T.rows.length,hasEq=T.rows.some(r=>r.f==='ボタン'&&r.a.includes('→'));
-  $('s-ready').innerHTML=`<h2>${T.label}</h2><p class="sub" style="text-align:center">${n}問 ・ 覚えた ${cnt(T.rows)}問</p>${bar(cnt(T.rows),n)}
-  <label class="chk"><input type="checkbox" id="o-sh" checked> 順番をシャッフルする</label>
-  <label class="chk"><input type="checkbox" id="o-sk"> 覚えた問題を除く</label>
-  ${hasEq?'<label class="chk"><input type="checkbox" id="o-eq"> 反応式は選択式でなく記入式で出題する</label>':''}
-  <label class="chk">出題数　<select class="in" id="o-n" style="width:auto;padding:6px"><option value="0">すべて</option><option value="10">10問</option><option value="20">20問</option></select></label>
+  $('s-ready').innerHTML=`<h2>${T.label}</h2><p class="sub" style="text-align:center">${n}問 ・ 正解済み ${cnt(T.rows)}問</p>${bar(cnt(T.rows),n)}<p class="sub progress-help">${PROGRESS_HELP}</p>
+  <label class="chk"><input type="checkbox" id="o-sh" ${O.shuffle===false?'':'checked'}> 順番をシャッフルする</label>
+  <label class="chk"><input type="checkbox" id="o-sk" ${O.skip?'checked':''}> 正解済みの問題を除く</label>
+  ${hasEq?`<label class="chk"><input type="checkbox" id="o-eq" ${O.eq?'checked':''}> 反応式は選択式でなく記入式で出題する</label>`:''}
+  <label class="chk">出題数　<select class="in" id="o-n" style="width:auto;padding:6px"><option value="10">10問</option><option value="20">20問</option><option value="0">すべて</option></select></label>
   <p class="sub" id="o-msg" style="color:var(--ng)"></p>
-  <button class="btn" onclick="start()">開始する</button><button class="btn ghost" onclick="go(T.key==='review'?'home':'browse')">戻る</button>`;
+  <button class="btn" id="o-start" onclick="start()">10問をはじめる</button><button class="btn ghost" onclick="go(T.key==='review'?'home':T.origin==='rec'?'rec':'browse')">${T.key==='review'?'ホームへ戻る':T.origin==='rec'?'学習記録へ戻る':'単元選択へ戻る'}</button>`;
+  $('o-n').value=String(O.count??10);$('o-n').onchange=updateReady;$('o-sk').onchange=updateReady;updateReady();
+}
+function updateReady(){
+  const available=T.rows.filter(r=>!$('o-sk').checked||!S.done[r.id]).length,m=+$('o-n').value,n=m?Math.min(m,available):available;
+  $('o-start').textContent=n?`${n}問をはじめる`:'出題できる問題がありません';$('o-start').disabled=!n;
 }
 function start(){
   const g=id=>$(id)?.checked;let l=T.rows.slice();
+  O={shuffle:g('o-sh'),skip:g('o-sk'),eq:!!g('o-eq'),count:+$('o-n').value};
   if(g('o-sk'))l=l.filter(r=>!S.done[r.id]);
   if(g('o-eq'))l=l.map(r=>r.f==='ボタン'&&r.a.includes('→')?{...r,f:'反応式'}:r);
   if(g('o-sh'))l=shuf(l);
@@ -118,22 +139,57 @@ function start(){
   if(!l.length){$('o-msg').textContent='出題できる問題がありません。';return}
   begin(l);
 }
-function begin(l){Q={l,i:0,sc:0,wr:[]};go('quiz');rQ()}
+function begin(l,retry=false){
+  if(S.session&&!confirm('中断中の学習を、新しい学習に置き換えますか？ ここまでの正誤記録は残ります。'))return;
+  Q={l,i:0,sc:0,wr:[],retry,answer:null};go('quiz');rQ();
+}
+function saveSession(){
+  if(!$('s-quiz').classList.contains('on')||!Q||!T||Q.i>=Q.l.length)return;
+  S.session={label:T.label,key:T.key,serverKey:T.serverKey||T.key,origin:T.origin||'browse',browse:{...P},rows:T.rows.map(r=>r.id),options:O,questions:Q.l.map(r=>({id:r.id,f:r.f})),i:Q.i,sc:Q.sc,wrong:Q.wr.map(r=>r.id),retry:!!Q.retry,answer:Q.answer,draft:{text:$('in')?.value||'',selected:[...document.querySelectorAll('#s-quiz .opt.sel')].map(b=>b.dataset.o),slots:sl.slice()}};save();
+}
+function pauseSession(){saveSession();go('home');flush()}
+function resumeSession(){
+  const s=S.session;
+  if(!s)return;
+  if(!Array.isArray(s.questions)||!s.questions.length||s.questions.some(r=>!DM[r.id])||!Array.isArray(s.rows)||s.rows.some(id=>!DM[id])||!Number.isInteger(s.i)||s.i<0||s.i>=s.questions.length){delete S.session;save();rHome();alert('問題の更新により、この学習は再開できません。新しく学習を始めてください。');return}
+  T={label:s.label,key:s.key,serverKey:s.serverKey||s.key,origin:s.origin||'browse',rows:s.rows.map(id=>DM[id])};O=s.options||{};
+  const qs=s.questions.map(r=>({...DM[r.id],f:r.f}));
+  Q={l:qs,i:s.i,sc:s.sc,wr:s.wrong.map(id=>qs.find(r=>r.id===id)).filter(Boolean),retry:!!s.retry,answer:null};
+  const u=UM[Q.l[0].uid];P=s.browse||{s:u.s,grade:u.s==='理科'?0:null,f:u.f};go('quiz');rQ();
+  const d=s.draft||{};if($('in')){$('in').value=d.text||'';$('in').disabled=!!s.answer}
+  sl=Q.l[Q.i].b.map((_,i)=>d.slots?.[i]||'');sl.forEach((v,i)=>{$('s'+i).textContent=v||'　'});
+  document.querySelectorAll('#s-quiz .opt').forEach(b=>b.classList.toggle('sel',(d.selected||[]).includes(b.dataset.o)));
+  if(s.answer){ch=s.answer.ch;fin(s.answer.ok)}else saveSession();
+}
+addEventListener('pagehide',()=>{if($('s-quiz').classList.contains('on'))saveSession()});
+function questionHint(format,live=false){
+  const submit=live?'送信する':'解答する';
+  const hints={
+    ボタン:`答えを1つ選んでください。選ぶと${live?'送信':'採点'}されます。`,
+    複数選択:`正しいものをすべて選び、「${submit}」を押してください。選んだ語句をもう一度押すと取り消せます。`,
+    穴埋め:`語句を押すと、左から順に空欄に入ります。空欄を押すと取り消せます。すべて埋めて「${submit}」を押してください。`,
+    入力:`答えを入力し、「${submit}」を押してください。`,
+    反応式:`化学反応式を入力し、「${submit}」を押してください。数字は半角の2などで入力できます。`,
+    自己採点:'自分で答えを考えてから「答えを見る」を押し、覚えていたかを選んでください。'
+  };
+  return `<p class="sub qhint">${hints[format]||hints.入力}</p>`;
+}
 function rQ(){
   const r=Q.l[Q.i];lock=false;picked=null;ch='';sl=r.b.map(()=>'');
-  let h=`<div class="qtop"><button class="lnk" onclick="go('home')">‹ 中断</button><span>${Q.i+1} / ${Q.l.length}</span></div>${bar(Q.i,Q.l.length)}<div class="qmeta">${UM[r.uid].name} ・ ${FMT[r.f]}</div><h2 class="q" style="text-align:left">${r.q}</h2>`;
+  let h=`<div class="qtop"><button class="lnk" onclick="pauseSession()">‹ 中断</button><span>${Q.i+1} / ${Q.l.length}</span></div>${bar(Q.i,Q.l.length)}<div class="qmeta">${UM[r.uid].name} ・ ${FMT[r.f]}</div><h2 class="q" style="text-align:left">${r.q}</h2>`+questionHint(r.f);
   const ob=(o,fn)=>`<button class="opt" data-o="${o}" onclick="${fn}(this)">${o}</button>`,grid=a=>`<div class="opts ${Math.max(...a.map(x=>x.length))>14?'one':''}">`;
   if(r.f==='自己採点')h+=`<button class="btn" onclick="fin(null)">答えを見る</button>`;
   else if(r.f==='入力'||r.f==='反応式')h+=`<input class="in" id="in" autocomplete="off" placeholder="${r.f==='反応式'?'例: 2H2O → 2H2 + O2':'答えを入力'}"><button class="btn" onclick="gText()">解答する</button>`;
   else if(r.f==='ボタン'){const a=shuf([r.a,...r.w]);h+=grid(a)+a.map(o=>ob(o,'pk')).join('')+'</div>'}
-  else if(r.f==='複数選択'){const a=shuf([...r.a.split('／'),...r.w]);h+=grid(a)+a.map(o=>ob(o,'tg')).join('')+'</div><button class="btn" onclick="gMulti()">決定</button>'}
+  else if(r.f==='複数選択'){const a=shuf([...r.a.split('／'),...r.w]);h+=grid(a)+a.map(o=>ob(o,'tg')).join('')+'</div><button class="btn" onclick="gMulti()">解答する</button>'}
   else{
     const p=r.s.split(/【[①②]】/);
     h+='<p style="line-height:2.2">'+p.map((x,k)=>x+(k<p.length-1?`<button class="slot" id="s${k}" onclick="clr(${k})">　</button>`:'')).join('')+'</p>';
     const bk=shuf([...new Set([...r.b.flat(),...r.d])]);h+=grid(bk)+bk.map(o=>ob(o,'put')).join('')+'</div><button class="btn" onclick="gFill()">解答する</button>';
   }
   $('s-quiz').innerHTML=h+'<div id="res"></div>';
-  const e=$('in');if(e){e.focus();e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();gText()}})}
+  const e=$('in');if(e){e.focus();e.addEventListener('input',saveSession);e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();gText()}})}
+  saveSession();
 }
 function gText(){
   const r=Q.l[Q.i],e=$('in');if(lock||!e.value.trim())return;let ok;
@@ -142,13 +198,13 @@ function gText(){
   e.disabled=true;ch=e.value;fin(ok);
 }
 function pk(b){if(lock)return;ch=b.dataset.o;b.classList.add('sel');fin(b.dataset.o===Q.l[Q.i].a)}
-function tg(b){if(!lock)b.classList.toggle('sel')}
+function tg(b){if(!lock){b.classList.toggle('sel');saveSession()}}
 function gMulti(){
   const c=Q.l[Q.i].a.split('／'),s=[...document.querySelectorAll('.opt.sel')].map(b=>b.dataset.o);
   if(lock||!s.length)return;ch=s.join('/');fin(s.length===c.length&&c.every(x=>s.includes(x)));
 }
-function put(b){if(lock)return;const k=sl.indexOf('');if(k<0)return;sl[k]=b.dataset.o;$('s'+k).textContent=sl[k]}
-function clr(k){if(lock)return;sl[k]='';$('s'+k).textContent='　'}
+function put(b){if(lock)return;const k=sl.indexOf('');if(k<0)return;sl[k]=b.dataset.o;$('s'+k).textContent=sl[k];saveSession()}
+function clr(k){if(lock)return;sl[k]='';$('s'+k).textContent='　';saveSession()}
 function gFill(){if(lock||sl.includes(''))return;ch=sl.join('/');fin(Q.l[Q.i].b.every((a,k)=>a.includes(sl[k])))}
 function fin(ok){
   lock=true;const r=Q.l[Q.i],mc=r.a.split('／');
@@ -157,28 +213,61 @@ function fin(ok){
   let h=`<div class="fb ${ok===null?'':ok?'ok':'ng'}">${ok===null?'':`<b class="${ok?'ok':'ng'}">${ok?'正解':'不正解'}</b><br>`}<span class="mt">正解</span><br>${r.a}</div>`;
   if(ok===null)h+=`<button class="btn" onclick="mark(true)">覚えていた</button><button class="btn ghost" onclick="mark(false)">覚えていなかった</button>`;
   else if(ok)h+=`<button class="btn" onclick="mark(true)">次へ</button>`;
-  else h+=`<button class="btn" onclick="mark(false)">次へ</button><button class="btn ghost" onclick="mark(true)">自分では正解だった</button>`;
+  else h+=`<button class="btn" onclick="mark(false)">次へ</button>`+(['入力','反応式'].includes(r.f)?'<button class="btn ghost" onclick="mark(true)">自分では正解だった</button>':'');
   $('res').innerHTML=h;
+  Q.answer={ok,ch};saveSession();
 }
 function mark(c){
   const r=Q.l[Q.i];
   if(c){Q.sc++;S.done[r.id]=1;delete S.miss[r.id]}else{Q.wr.push(r);delete S.done[r.id];S.miss[r.id]=1}
-  if(NET)OUT.push({q:r.id,u:r.uid,f:r.f,ok:!!c,c:ch.slice(0,100)});save();Q.i++;Q.i<Q.l.length?rQ():finish();
+  S.activity[r.uid]=Date.now();
+  if(NET)OUT.push({q:r.id,u:r.uid,f:r.f,ok:!!c,c:ch.slice(0,100)});Q.i++;Q.answer=null;Q.i<Q.l.length?rQ():finish();
 }
 function finish(){
   const n=Q.l.length,t=day(0);
   if(S.streak.d!==t)S.streak={n:S.streak.d===day(1)?S.streak.n+1:1,d:t};
-  S.last[T.key]={c:Q.sc,t:n,d:t};save();flush();
-  $('s-result').innerHTML=`<h2>結果</h2><div class="big">${Q.sc}<small> / ${n}</small></div><p class="sub" style="text-align:center">正答率 ${Math.round(Q.sc/n*100)}%</p>${bar(Q.sc,n)}
+  if(Q.retry)S.retry[T.key]={c:Q.sc,t:n,d:t};else{S.last[T.key]={c:Q.sc,t:n,d:t};delete S.retry[T.key]}delete S.session;save();flush();
+  $('s-result').innerHTML=`<h2>${Q.retry?'復習結果':'結果'}</h2><div class="big">${Q.sc}<small> / ${n}</small></div><p class="sub" style="text-align:center">正答率 ${Math.round(Q.sc/n*100)}%</p>${bar(Q.sc,n)}
   ${Q.wr.length?'<div class="mt" style="margin:14px 0 4px">間違えた問題</div>'+Q.wr.map(r=>`<div class="row"><span>${r.q}</span><span style="color:var(--ac);text-align:right">${r.a}</span></div>`).join(''):'<p class="sub" style="text-align:center;color:var(--ok)">すべて正解です</p>'}
-  <button class="btn" ${Q.wr.length?'':'hidden'} onclick="begin(Q.wr)">間違えた問題をやり直す</button>
+  <button class="btn" ${Q.wr.length?'':'hidden'} onclick="begin(Q.wr,true)">間違えた問題をやり直す</button>
   <button class="btn ghost" onclick="go('ready')">同じ設定でもう一度</button><button class="btn ghost" onclick="go('home')">ホームへ</button>`;
   go('result');
 }
-function rRec(){
-  $('s-rec').innerHTML=`<h2>学習記録</h2><div class="lst">`+UN.map(u=>{const rs=D.filter(r=>r.uid===u.id),l=S.last[u.id];return `<div class="item" style="cursor:default"><div class="nm">${u.s}・${u.f}　${u.name}</div><div class="mt">覚えた ${cnt(rs)} / ${rs.length}問 ・ ${l?`前回 ${l.c} / ${l.t}(${l.d})`:'未学習'}</div>${bar(cnt(rs),rs.length)}</div>`}).join('')+`</div>
-  <button class="btn ghost" onclick="if(rst){S={done:{},miss:{},last:{},streak:{n:0,d:''}};save();rst=false}else{rst=true;this.textContent='もう一度押すと、記録をすべて消去します'}">記録を消去する</button>
-  <button class="btn" onclick="rst=false;go('home')">ホームへ</button>`;
+let RF={s:'',grade:'',f:''};
+function recDate(u){
+  const dates=[S.last[u.id]?.d,S.retry[u.id]?.d].map(d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)?Date.parse(d+'T00:00:00'):0);
+  const activity=Number(S.activity[u.id]);
+  return Math.max(0,...dates.map(d=>Number.isFinite(d)?d:0),Number.isFinite(activity)?activity:0);
+}
+function setRecFilter(key,value){
+  RF[key]=value;if(RF.s!=='理科')RF.grade='';
+  const fields=UN.filter(u=>(!RF.s||u.s===RF.s)&&(!RF.grade||u.grade===Number(RF.grade))).map(u=>u.f);
+  if(!fields.includes(RF.f))RF.f='';
+  rRec();$('rec-'+key)?.focus();
+}
+function rRec(message=''){
+  const options=(values,selected)=>'<option value="">すべて</option>'+values.map(v=>`<option value="${v}" ${String(v)===selected?'selected':''}>${typeof v==='number'?'中'+v:v}</option>`).join('');
+  const fields=[...new Set(UN.filter(u=>(!RF.s||u.s===RF.s)&&(!RF.grade||u.grade===Number(RF.grade))).map(u=>u.f))];
+  const rowsByUnit=D.reduce((a,q)=>{(a[q.uid]??=[]).push(q);return a},{});
+  const hasRecord=u=>!!(S.last[u.id]||S.retry[u.id]||S.activity[u.id]||rowsByUnit[u.id]?.some(q=>S.done[q.id]||S.miss[q.id]));
+  const units=UN.filter(u=>(!RF.s||u.s===RF.s)&&(!RF.grade||u.grade===Number(RF.grade))&&(!RF.f||u.f===RF.f));
+  units.sort((a,b)=>recDate(b)-recDate(a)||Number(hasRecord(b))-Number(hasRecord(a))||UN.indexOf(a)-UN.indexOf(b));
+  $('s-rec').innerHTML=`<h2>学習記録</h2>${message?`<p class="sub" role="status">${message}</p>`:''}
+  <div class="rec-filters">
+    <div class="rec-filter"><label for="rec-s">教科</label><select class="in" id="rec-s" onchange="setRecFilter('s',this.value)">${options([...new Set(UN.map(u=>u.s))],RF.s)}</select></div>
+    <div class="rec-filter" ${RF.s==='理科'?'':'hidden'}><label for="rec-grade">学年（理科）</label><select class="in" id="rec-grade" onchange="setRecFilter('grade',this.value)">${options([1,2,3],RF.grade)}</select></div>
+    <div class="rec-filter"><label for="rec-f">分野</label><select class="in" id="rec-f" onchange="setRecFilter('f',this.value)">${options(fields,RF.f)}</select></div>
+  </div>
+  <div class="rec-summary"><p class="sub" role="status">${units.length} / ${UN.length}単元を表示</p><button class="lnk" onclick="RF={s:'',grade:'',f:''};rRec();$('rec-s').focus()">絞り込みを解除</button></div>
+  <p class="sub" id="rec-order">日付のある記録が新しい順です。未学習の単元は下に表示します。</p><p class="sub progress-help">${PROGRESS_HELP}</p>
+  <div class="lst rec-list" role="region" aria-label="単元別の学習記録" aria-describedby="rec-order">`+(units.length?units.map(u=>{const rs=rowsByUnit[u.id]||[],l=S.last[u.id],r=S.retry[u.id];return `<div class="item" data-unit="${u.id}" style="cursor:default"><div class="nm">${u.s}${u.grade?'・中'+u.grade:''}・${u.f}　${u.name}</div><div class="mt">正解済み ${cnt(rs)} / ${rs.length}問 ・ ${l?`前回 ${l.c} / ${l.t}(${l.d})`:hasRecord(u)?'学習記録あり（単元別の成績なし）':'未学習'}${r?`<br>やり直し ${r.c} / ${r.t}(${r.d})`:''}</div>${bar(cnt(rs),rs.length)}<button class="btn ghost" aria-label="${u.name}を学習する" onclick="studyFromRecord('${u.id}')">この単元を学習する</button></div>`}).join(''):'<p class="sub rec-empty">条件に合う単元がありません。絞り込みを解除して確認してください。</p>')+`</div>
+  <p class="sub">ここで消せるのは、この端末の学習記録だけです。${NET?'サーバーの記録は残り、次回の読み込みで再び表示されることがあります。全体の進捗リセットは先生に依頼してください。未送信の解答も保持されます。':''}</p>
+  <button class="btn ghost" onclick="clearLocalProgress()">この端末の学習記録を消去</button>
+  <button class="btn" onclick="go('home')">ホームへ</button>`;
+}
+function clearLocalProgress(){
+  if(!confirm('この端末の学習記録を消去します。'+(NET?'サーバーの記録と未送信の解答は消えず、次回の読み込みで記録が戻ることがあります。':'')+'よろしいですか？'))return;
+  S={done:{},miss:{},last:{},retry:{},activity:{},streak:{n:0,d:''}};save();rRec(can?'この端末の学習記録を消去しました。':'端末への保存ができませんでした。');
 }
 /* ---------- サーバー連携 ---------- */
 async function api(body,tries=2){
@@ -189,7 +278,7 @@ async function api(body,tries=2){
   }
 }
 const AKEY='quiz_auth';
-function useUser(a){AUTH=a;KEY='quiz_v3_'+a.student.number;loadS()}
+function useUser(a){AUTH=a;KEY='quiz_v3_'+a.student.number;RF={s:'',grade:'',f:''};loadS()}
 async function sync(){
   const r=await api({action:'loadProgress',token:AUTH.token});
   if(r.result==='error'&&r.message==='invalid_token'){logout(true);return false}
@@ -203,7 +292,7 @@ let flushing=false;
 async function flush(){
   if(!NET||!AUTH||flushing||!OUT.length)return;flushing=true;
   while(OUT.length){
-    const b=OUT.slice(0,200),r=await api({action:'submitAnswers',token:AUTH.token,unit:T?T.key:'',answers:b});
+    const b=OUT.slice(0,200),r=await api({action:'submitAnswers',token:AUTH.token,unit:T?(T.serverKey||T.key):'',answers:b});
     if(r.result!=='success'){if(r.message==='invalid_token')logout(true);break}
     OUT.splice(0,b.length);save();
   }
@@ -223,9 +312,11 @@ async function doLogin(){
 function logout(expired){save();AUTH=null;try{localStorage.removeItem(AKEY)}catch(e){}KEY='quiz_v3';loadS();go('login');if(expired)rLogin('ログインの有効期限が切れました。もう一度ログインしてください。')}
 /* ---------- 授業参加 ---------- */
 let R=null,cT=0,cK='',cIdx=0,cDone={};
-function rClass(){R=null;clearTimeout(cT);$('s-class').innerHTML=`<h2>授業に参加</h2><input class="in" id="cc" inputmode="numeric" placeholder="6桁のコード"><p class="sub" id="cm" style="color:var(--ng);min-height:22px;margin-top:8px"></p><button class="btn" onclick="cJoin()">参加する</button><button class="btn ghost" onclick="go('home')">戻る</button>`}
+function rClass(){R=null;clearTimeout(cT);$('s-class').innerHTML=`<h2>授業に参加</h2><label for="cc">授業コード</label><p class="sub qhint" id="class-code-help">先生から伝えられた6桁のコードを入力してください。</p><input class="in" id="cc" inputmode="numeric" maxlength="6" placeholder="例：123456" aria-describedby="class-code-help cm"><p class="sub" id="cm" role="status" style="color:var(--ng);min-height:22px;margin-top:8px"></p><button class="btn" onclick="cJoin()">参加する</button><button class="btn ghost" onclick="go('home')">戻る</button>`}
 async function cJoin(){
-  const r=await api({action:'classJoin',token:AUTH.token,code:$('cc').value.trim()});
+  const code=$('cc').value.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+  if(!/^\d{6}$/.test(code)){$('cm').textContent='先生から伝えられた6桁の数字を入力してください。';$('cc').focus();return}
+  const r=await api({action:'classJoin',token:AUTH.token,code});
   if(r.result!=='success'){$('cm').textContent={not_found:'コードが見つかりません。',too_many_attempts:'試行が多すぎます。しばらくしてからやり直してください。',network:'通信できません。'}[r.message]||'参加できませんでした。';return}
   R=r.room;cK='';cDone=Object.fromEntries(r.answered.map(i=>[i,1]));cPoll();
 }
@@ -254,6 +345,7 @@ function cQ(q,m){
   lock=false;sl=Array(q.n||0).fill('');
   let h=`<h2 class="q" style="text-align:left">${q.q}</h2>`;
   if(cDone[m.current_index])return h+'<p class="sub" style="text-align:center">回答を送信しました。結果の発表をお待ちください。</p>';
+  h+=questionHint(q.f,true);
   const o=fn=>`<div class="opts ${Math.max(0,...(q.opts||[]).map(x=>x.length))>14?'one':''}">`+(q.opts||[]).map(x=>`<button class="opt" data-o="${x}" onclick="${fn}(this)">${x}</button>`).join('')+'</div>';
   if(q.f==='ボタン')h+=o('cPick');
   else if(q.f==='複数選択')h+=o('tg')+`<button class="btn" onclick="cSend([...document.querySelectorAll('.opt.sel')].map(b=>b.dataset.o))">送信する</button>`;
