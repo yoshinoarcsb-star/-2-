@@ -3,171 +3,592 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>一問一答 管理コンソール</title>
 <style>
-:root{--bg:#eceff4;--pn:#fbfbf9;--tx:#1b2435;--mu:#667085;--ln:#dcdfe6;--ac:#2b4a7d;--on:#fff;--soft:#e8edf6;--ok:#2d7a57;--ng:#b23b2c;--ngb:#f8e4e0;--gd:#9a7430;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d121d;--pn:#161c2c;--tx:#e7eaf1;--mu:#98a2b6;--ln:#2a3250;--ac:#8fb0ea;--on:#0d121d;--soft:#1f2842;--ok:#5cc08f;--ng:#ee8676;--ngb:#3a1f1c;--gd:#d4ae68}}
-:root[data-theme="dark"]{--bg:#0d121d;--pn:#161c2c;--tx:#e7eaf1;--mu:#98a2b6;--ln:#2a3250;--ac:#8fb0ea;--on:#0d121d;--soft:#1f2842;--ok:#5cc08f;--ng:#ee8676;--ngb:#3a1f1c;--gd:#d4ae68}
+:root{--bg:#eceff4;--pn:#fbfbf9;--tx:#1b2435;--mu:#667085;--ln:#dcdfe6;--ac:#2b4a7d;--on:#fff;--soft:#e8edf6;--ok:#2d7a57;--okb:#e2f2ea;--ng:#b23b2c;--ngb:#f8e4e0;--gd:#9a7430;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d121d;--pn:#161c2c;--tx:#e7eaf1;--mu:#98a2b6;--ln:#2a3250;--ac:#8fb0ea;--on:#0d121d;--soft:#1f2842;--ok:#5cc08f;--okb:#17301f;--ng:#ee8676;--ngb:#3a1f1c;--gd:#d4ae68}}
+:root[data-theme="dark"]{--bg:#0d121d;--pn:#161c2c;--tx:#e7eaf1;--mu:#98a2b6;--ln:#2a3250;--ac:#8fb0ea;--on:#0d121d;--soft:#1f2842;--ok:#5cc08f;--okb:#17301f;--ng:#ee8676;--ngb:#3a1f1c;--gd:#d4ae68}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.7 "Hiragino Sans","Yu Gothic UI","Yu Gothic",sans-serif;padding:16px 12px}
-main{max-width:1000px;margin:0 auto;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:20px 18px}
+main{max-width:1100px;margin:0 auto;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:20px 18px}
 h1,h2{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:600}
-h1{font-size:22px;margin:0 0 4px;letter-spacing:.1em}h2{font-size:16px;margin:20px 0 8px}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:.1em}h2{font-size:16px;margin:0 0 8px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
 .sub{color:var(--mu);font-size:12px;margin:0}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0;border-bottom:1px solid var(--ln)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:14px 0;border-bottom:1px solid var(--ln)}
 .tab{font:inherit;background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px;color:var(--mu);cursor:pointer}
 .tab.on{color:var(--ac);border-color:var(--ac);font-weight:600}
-.tw{overflow-x:auto;margin:8px 0}table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{border:1px solid var(--ln);padding:5px 8px;text-align:left;vertical-align:top;white-space:nowrap}th{background:var(--soft)}
+.pnl{border:1px solid var(--ln);border-radius:10px;padding:14px;margin:12px 0}
+.tw{overflow:auto;margin:8px 0;max-height:70vh}table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid var(--ln);padding:5px 8px;text-align:left;vertical-align:top;white-space:nowrap}th{background:var(--soft);position:sticky;top:0;z-index:1}
+th.so{cursor:pointer;user-select:none}th.so:hover{color:var(--ac)}
+td.wrap{white-space:pre-line;min-width:220px;max-width:420px}td.num{text-align:right;font-variant-numeric:tabular-nums}
 .btn{font:inherit;font-weight:600;padding:7px 14px;border:1px solid var(--ac);background:var(--ac);color:var(--on);border-radius:7px;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--ac)}.btn.sm{padding:2px 8px;font-size:12px;font-weight:400}.btn.ng{border-color:var(--ng);color:var(--ng);background:transparent}
 .btn:disabled{opacity:.4}
 input,textarea,select{font:inherit;padding:7px 9px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);border-radius:6px;max-width:100%}
-textarea{width:100%;min-height:90px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+td input,td select{padding:3px 6px;font-size:13px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
-.msg{padding:8px 12px;border-left:3px solid var(--gd);background:var(--soft);margin:10px 0;font-size:13px}
-.msg.ng{border-color:var(--ng);background:var(--ngb);color:var(--ng)}
-.pc{font:600 20px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em}
-.mu{color:var(--mu)}[hidden]{display:none!important}
+label.f{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:2px}
+label.ck{display:inline-flex;align-items:center;gap:4px;margin:0 10px 4px 0;font-size:13px}
+.msg{padding:8px 12px;border-left:3px solid var(--gd);background:var(--soft);margin:10px 0;font-size:13px;white-space:pre-line}
+.msg.ng{border-color:var(--ng);background:var(--ngb);color:var(--ng)}.msg.ok{border-color:var(--ok);background:var(--okb)}
+.pc{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em}
+.mu{color:var(--mu)}.red{color:var(--ng);font-weight:600}.grn{color:var(--ok)}[hidden]{display:none!important}
+.mx td{min-width:120px}.mx .it{display:block;margin:2px 0;padding:2px 6px;border-radius:5px;background:var(--okb);white-space:normal;font-size:12px}
+.mx .it small{color:var(--mu)}.mx .n{font-size:11px;color:var(--mu);margin-top:2px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.stat{border:1px solid var(--ln);border-radius:8px;padding:8px 12px;min-width:120px}
+.stat b{display:block;font-size:20px}.stat span{font-size:12px;color:var(--mu)}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#print{display:none}
+@media print{body{background:#fff;color:#000;padding:0}main{display:none}#print{display:block}
+  #print h3{font-size:14px;margin:0 0 8px}#print .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+  #print .card{border:1px dashed #888;padding:10px 12px;break-inside:avoid;font-size:12px;line-height:1.6}
+  #print .card b{font-size:15px}#print .card .pc{font-size:18px;font-weight:700}}
 </style></head><body><main>
-<h1>一問一答 管理コンソール</h1>
-<p class="sub">生徒の管理・成績の確認・おすすめ単元の設定</p>
+<div class="top"><div><h1>一問一答 管理コンソール</h1>
+<p class="sub">生徒の管理・成績の確認・おすすめ単元の設定</p></div>
+<div class="bar" id="topr" hidden style="margin:0"><span class="mu" id="upd"></span><button class="btn ghost sm" id="rf">更新</button><button class="btn ghost sm" id="out">ログアウト</button></div></div>
 
 <section id="login">
-  <h2>ログイン</h2>
+  <h2 style="margin-top:20px">ログイン</h2>
   <div class="bar"><input id="sec" type="password" placeholder="管理者の合言葉" autocomplete="current-password" style="min-width:240px"><button class="btn" id="lb">ログイン</button></div>
+  <p class="sub">ログインはこのブラウザのタブを閉じるまで保たれます。</p>
   <div class="msg" id="lm" hidden></div>
 </section>
 
 <section id="app" hidden>
-  <div class="bar" style="justify-content:space-between"><div class="tabs" style="margin:0;border:0">
-    <button class="tab on" data-t="stu">生徒</button><button class="tab" data-t="sum">成績</button>
-    <button class="tab" data-t="weak">苦手問題</button><button class="tab" data-t="pick">おすすめ単元</button></div>
-    <button class="btn ghost sm" id="out">ログアウト</button></div>
-  <div class="msg" id="msg" hidden></div>
+  <div class="msg ng" id="dwarn" hidden>問題データ(quiz_data.js)を読み込めませんでした。この画面と同じフォルダに置いてください。単元名・問題文の代わりにIDを表示します。</div>
+  <div class="tabs">
+    <button class="tab on" data-t="stu">生徒</button><button class="tab" data-t="sum">成績</button><button class="tab" data-t="use">利用状況</button>
+    <button class="tab" data-t="hist">学習履歴</button><button class="tab" data-t="weak">苦手問題</button><button class="tab" data-t="pick">おすすめ単元</button></div>
 
+  <!-- ===== 生徒 ===== -->
   <div id="t-stu">
-    <div class="bar"><input id="flt" placeholder="番号・氏名で絞り込み"><span class="mu" id="cnt"></span></div>
-    <div class="tw"><table><thead><tr><th>番号</th><th>氏名</th><th>校舎</th><th>学年</th><th>操作</th></tr></thead><tbody id="sb"></tbody></table></div>
-    <h2>生徒の追加(1行1人)</h2>
-    <p class="sub">形式:番号,氏名,校舎,学年,合言葉(校舎・学年は空欄可。4文字以上の合言葉)</p>
-    <textarea id="add" placeholder="2001,山田太郎,本校,中2,4821"></textarea>
-    <div class="bar"><button class="btn" id="addb">追加する</button></div>
+    <div class="msg" id="m-stu" hidden></div>
+    <div class="msg" id="pcwarn" hidden></div>
+    <div class="bar">
+      <input id="flt" placeholder="番号・氏名で検索" style="width:180px">
+      <select id="fsch"></select><select id="fgr"></select>
+      <span class="mu" id="cnt"></span>
+      <span style="flex:1"></span>
+      <button class="btn ghost sm" id="sprint">配布用に印刷</button><button class="btn ghost sm" id="scsv">CSVで書き出す</button>
+    </div>
+    <div class="tw"><table id="stbl"></table></div>
+
+    <div class="pnl" id="distp" hidden>
+      <h2>追加・再発行した生徒の合言葉</h2>
+      <div class="bar"><button class="btn sm" id="dprint">配布用に印刷</button><button class="btn ghost sm" id="dcsv">CSVで保存</button><button class="btn ghost sm" id="dclose">閉じる</button></div>
+      <div class="tw"><table id="dtbl"></table></div>
+    </div>
+
+    <div class="pnl">
+      <h2>生徒を1人追加</h2>
+      <div class="bar">
+        <label class="f">生徒番号<input id="a-num" style="width:110px" placeholder="英数字"></label>
+        <label class="f">氏名<input id="a-name" style="width:140px"></label>
+        <label class="f">校舎<input id="a-sch" list="schl" style="width:120px"></label>
+        <label class="f">学年<select id="a-gr"></select></label>
+        <label class="f">合言葉<input id="a-pc" style="width:130px" placeholder="空欄で6桁を自動作成"></label>
+        <button class="btn" id="a-btn" style="align-self:flex-end">追加</button>
+      </div>
+      <div class="msg" id="m-add" hidden></div>
+    </div>
+
+    <div class="pnl">
+      <h2>CSVで一括登録</h2>
+      <p class="sub">1行目に見出しが必要です。列:生徒番号,氏名,合言葉,学年,校舎(列の順番は自由。「教材」など他の列は無視します)。<br>合言葉が空欄の生徒は6桁を自動で作ります。すでに登録されている番号は追加しません。Excelで保存したCSV(Shift_JIS)も読めます。</p>
+      <div class="bar"><input type="file" id="csvf" accept=".csv,text/csv"><button class="btn ghost sm" id="tmpl">見本のCSVを保存</button></div>
+      <div class="msg" id="m-imp" hidden></div>
+      <div id="impv" hidden>
+        <div class="tw"><table id="itbl"></table></div>
+        <div class="bar"><button class="btn" id="ibtn">この内容で登録する</button><button class="btn ghost" id="icancel">やめる</button></div>
+      </div>
+    </div>
   </div>
 
+  <!-- ===== 成績 ===== -->
   <div id="t-sum" hidden>
-    <div class="bar">期間 <input type="date" id="from"> 〜 <input type="date" id="to"><button class="btn" id="sumb">表示</button></div>
-    <h2>生徒ごと</h2><div class="tw"><table><thead><tr><th>番号</th><th>氏名</th><th>校舎</th><th>学年</th><th>回答数</th><th>正答率</th><th>覚えた問題</th><th>最終回答</th></tr></thead><tbody id="ssb"></tbody></table></div>
-    <h2>単元ごと</h2><div class="tw"><table><thead><tr><th>単元ID</th><th>回答数</th><th>正答率</th><th>取り組んだ生徒数</th></tr></thead><tbody id="usb"></tbody></table></div>
+    <div class="bar">
+      期間 <select id="per"><option value="7">直近7日</option><option value="30" selected>直近30日</option><option value="90">直近90日</option><option value="0">すべて</option><option value="c">日付を指定</option></select>
+      <span id="perc" hidden><input type="date" id="from"> 〜 <input type="date" id="to"></span>
+      <select id="ssch"></select><select id="sgr"></select>
+    </div>
+    <div class="msg" id="m-sum" hidden></div>
+    <div class="stats" id="sstat"></div>
+    <div class="bar"><h2 style="margin:0">生徒ごと</h2><span class="mu sub">見出しを押すと並べ替えます</span><span style="flex:1"></span><button class="btn ghost sm" id="sscsv">CSVで書き出す</button></div>
+    <div class="tw"><table id="sstbl"></table></div>
+    <div class="bar" style="margin-top:18px"><h2 style="margin:0">単元ごと</h2><select id="usub"><option value="">すべての教科</option><option>理科</option><option>社会</option></select><span class="mu sub">全校舎・全学年の集計です</span><span style="flex:1"></span><button class="btn ghost sm" id="uscsv">CSVで書き出す</button></div>
+    <div class="tw"><table id="ustbl"></table></div>
   </div>
 
+  <!-- ===== 利用状況 ===== -->
+  <div id="t-use" hidden>
+    <div class="msg" id="m-use" hidden></div>
+    <h2>校舎ごとの利用状況</h2>
+    <p class="sub">「学習した人」は、その期間に1問以上答えた生徒です。</p>
+    <div class="tw"><table id="utbl"></table></div>
+    <div class="bar" style="margin-top:18px"><h2 style="margin:0">しばらく学習していない生徒</h2>
+      <select id="idays"><option value="7">7日以上</option><option value="14" selected>14日以上</option><option value="30">30日以上</option><option value="-1">一度も学習していない</option></select>
+      <select id="isch"></select><span class="mu" id="icnt"></span><span style="flex:1"></span><button class="btn ghost sm" id="icsv">CSVで書き出す</button></div>
+    <div class="tw"><table id="itbl2"></table></div>
+  </div>
+
+  <!-- ===== 学習履歴 ===== -->
+  <div id="t-hist" hidden>
+    <div class="bar">
+      <input id="hq" placeholder="番号・氏名で検索" style="width:180px"><select id="hsch"></select><select id="hgr"></select>
+      <select id="hsub"><option value="">すべての教科</option><option>理科</option><option>社会</option></select>
+      <span class="mu" id="hcnt"></span><span style="flex:1"></span><button class="btn ghost sm" id="hcsv">CSVで書き出す</button>
+    </div>
+    <div class="msg" id="m-hist" hidden></div>
+    <div class="tw"><table id="htbl"></table></div>
+    <div class="bar" style="justify-content:center"><button class="btn ghost" id="hmore" hidden>さらに200件読み込む</button></div>
+  </div>
+
+  <!-- ===== 苦手問題 ===== -->
   <div id="t-weak" hidden>
-    <div class="bar">校舎 <input id="wsch" placeholder="空欄で全体" style="width:130px"> 件数 <input id="wlim" type="number" value="30" min="1" max="200" style="width:80px"><button class="btn" id="wb">表示</button></div>
-    <p class="sub">問題文はサーバーに置いていないため、問題IDで表示します。</p>
-    <div class="tw"><table><thead><tr><th>問題ID</th><th>単元</th><th>誤答</th><th>回答</th><th>誤答率</th><th>誤答した生徒数</th></tr></thead><tbody id="wbb"></tbody></table></div>
+    <div class="bar">
+      <select id="wsch"></select>
+      <select id="wlim"><option>30</option><option selected>50</option><option>100</option><option>200</option></select>
+      <select id="wsub"><option value="">すべての教科</option><option>理科</option><option>社会</option></select>
+      <span class="mu sub">誤答の多い問題から表示します(全期間)</span><span style="flex:1"></span><button class="btn ghost sm" id="wcsv">CSVで書き出す</button>
+    </div>
+    <div class="msg" id="m-weak" hidden></div>
+    <div class="tw"><table id="wtbl"></table></div>
   </div>
 
+  <!-- ===== おすすめ単元 ===== -->
   <div id="t-pick" hidden>
-    <div class="bar"><input id="pu" placeholder="単元ID(例:SCI-CHE-01)"><input id="ps" placeholder="校舎(空欄で全体)" style="width:150px"><input id="pg" placeholder="学年(空欄で全体)" style="width:150px"><button class="btn" id="pb">追加</button></div>
-    <div class="tw"><table><thead><tr><th>単元ID</th><th>校舎</th><th>学年</th><th></th></tr></thead><tbody id="pbb"></tbody></table></div>
+    <div class="msg" id="m-pick" hidden></div>
+    <div class="pnl">
+      <h2>いまの設定</h2>
+      <p class="sub">各マスは、その校舎・学年の生徒のホーム画面に出る単元です。<span class="red">設定なし</span>は生徒がいるのに単元がないマスです。「共通」は全校舎・全学年向けの設定から来ているものです。</p>
+      <div class="tw"><table id="mtbl" class="mx"></table></div>
+    </div>
+    <div class="pnl">
+      <h2>新しく登録する</h2>
+      <div class="bar">
+        <label class="f">教科<select id="pk-s"><option>理科</option><option>社会</option></select></label>
+        <label class="f" id="pk-gl">学年<select id="pk-g"></select></label>
+        <label class="f">単元<select id="pk-u" style="min-width:260px"></select></label>
+      </div>
+      <div><b style="font-size:13px">校舎</b> <span id="pk-sch"></span></div>
+      <div><b style="font-size:13px">学年</b> <span id="pk-gr"></span></div>
+      <p class="sub" id="pk-prev"></p>
+      <button class="btn" id="pk-add">登録</button>
+      <div class="msg" id="m-pk" hidden></div>
+    </div>
+    <div class="pnl">
+      <h2>登録一覧</h2>
+      <div class="tw"><table id="ptbl"></table></div>
+    </div>
   </div>
 </section>
+<datalist id="schl"></datalist>
+</main>
+<div id="print"></div>
 
+<script src="quiz_data.js"></script>
 <script>
 const API_URL='https://fmcpuvelgxectfxtzzzg.supabase.co/functions/v1/swift-worker', API_KEY='sb_publishable_4yBG3IdgkaFaz98k3ct7vw_cvjNs6xK'; // ← 導入時にSupabaseのFunction URLと公開キーを設定
-let SEC='', STU=[];
+const SKEY='quiz_admin_sec', GRADES=['中1','中2','中3'];
+let SEC='', STU=[], PCKEY=null, EDIT=null, CUR='stu', LOADED={}, IMPORT=null, DIST=[];
 const $=id=>document.getElementById(id);
+const store={get(){try{return sessionStorage.getItem(SKEY)||''}catch(e){return''}},set(v){try{v?sessionStorage.setItem(SKEY,v):sessionStorage.removeItem(SKEY)}catch(e){}}};
+
+// ----- 問題データ(単元名・問題文の表示に使う) -----
+const HAS_DATA=typeof UN!=='undefined'&&typeof D!=='undefined';
+const UNITS=HAS_DATA?UN:[], UMAP=new Map(UNITS.map(u=>[u.id,u])), QMAP=new Map(HAS_DATA?D.map(q=>[q.id,q]):[]);
+const uSub=id=>UMAP.get(id)?.s||'';
+const uName=id=>{const u=UMAP.get(id);return u?(u.grade?'中'+u.grade+' ':'')+u.f+' '+u.n+'. '+u.name:id?id+'(問題データにない単元)':'(範囲なし)'};
+const qAns=q=>q.f==='穴埋め'&&q.b.length?q.b.map((x,i)=>'①②③④⑤⑥'[i]+(x[0]||'')).join(' '):q.a;
+
+// ----- 通信 -----
 const E={invalid_json:'送信内容が不正です',forbidden:'合言葉が違うか、しばらくロックされています',bad_size:'件数が多すぎるか空です',bad_student:'形式が不正です(番号は英数字、氏名は必須、合言葉は4文字以上)',not_found:'見つかりません',save_failed:'保存に失敗しました',duplicate:'すでに登録されています',missing_params:'入力が足りません',failed:'取得に失敗しました',server_error:'サーバーでエラーが発生しました'};
 async function api(action,body={}){
   if(!API_URL)return{result:'error',message:'API_URLが未設定です'};
   try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:API_KEY,Authorization:'Bearer '+API_KEY},body:JSON.stringify({action,adminSecret:SEC,...body})});
-    return await r.json()}catch(e){return{result:'error',message:'通信できません'}}}
+    return await r.json()}catch(e){return{result:'error',message:'通信できません。電波の良い場所で「更新」を押してください'}}}
 const ok=r=>r&&r.result==='success';
 const msgOf=r=>E[r&&r.message]||(r&&r.message)||'エラーが発生しました';
-function say(t,ng,node){const m=$('msg');m.className='msg'+(ng?' ng':'');m.textContent=t;if(node)m.append(node);m.hidden=false}
-const cell=(tr,v,cls)=>{const td=document.createElement('td');td.textContent=v??'';if(cls)td.className=cls;tr.append(td);return td};
-function fill(id,rows,cols){const tb=$(id);tb.textContent='';for(const r of rows){const tr=document.createElement('tr');cols(r,tr);tb.append(tr)}if(!rows.length){const tr=document.createElement('tr');cell(tr,'データがありません','mu');tb.append(tr)}}
-const pct=(a,b)=>b?Math.round(a/b*100)+'%':'-';
+
+// ----- 表示の部品 -----
+function say(id,t,kind,node){const m=$(id);if(!t){m.hidden=true;return}m.className='msg'+(kind?' '+kind:'');m.textContent=t;if(node)m.append(node);m.hidden=false}
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const btn=(label,cls,fn)=>el('button',{className:'btn sm '+cls,textContent:label,onclick:fn});
+const pct=(a,b)=>b?Math.round(a/b*100):null, pctS=v=>v==null?'-':v+'%';
 const fmt=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'-';
-function btn(label,cls,fn){const b=document.createElement('button');b.className='btn sm '+cls;b.textContent=label;b.onclick=fn;return b}
+const fmtD=t=>t?new Date(t).toLocaleDateString('ja-JP'):'-';
+const ymd=()=>{const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
+const daysAgo=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-n+1);return d.toISOString()};
+const since=t=>t?Math.floor((Date.now()-new Date(t))/86400e3):null;
+const genPc=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
+const nums=(rows,keys)=>(rows||[]).map(r=>{const o={...r};for(const k of keys)o[k]=Number(o[k])||0;return o});
+const byNum=(a,b)=>String(a.number).localeCompare(String(b.number),'ja',{numeric:true});
+const SMAP=()=>new Map(STU.map(s=>[s.number,s]));
+const schools=()=>[...new Set(STU.map(s=>s.school).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
+const grades=()=>[...new Set([...GRADES,...STU.map(s=>s.grade).filter(Boolean)])];
+function opts(sel,list,first){const v=sel.value;sel.textContent='';if(first!=null)sel.append(el('option',{value:'',textContent:first}));
+  for(const x of list){const[val,lab]=Array.isArray(x)?x:[x,x];sel.append(el('option',{value:val,textContent:lab}))}
+  if([...sel.options].some(o=>o.value===v))sel.value=v}
 
-async function doLogin(){
-  SEC=$('sec').value;if(!SEC)return;$('lb').disabled=true;
+// 表:cols=[{h:見出し, v:行→表示文字, s:並べ替え用の値, n:行→要素, cls, csv:false}]。見出しを押すと並べ替え
+const SORT={};
+function table(id,cols,rows,empty){
+  const t=$(id),st=SORT[id];t.textContent='';
+  let rs=rows;
+  if(st){const c=cols[st.i],f=c.s||c.v;rs=rows.slice().sort((a,b)=>{const x=f(a),y=f(b),ex=x==null||x==='',ey=y==null||y==='';
+    if(ex||ey)return ex-ey;return(typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'ja',{numeric:true}))*st.d})}
+  const hr=el('tr');
+  cols.forEach((c,i)=>{const th=el('th',{textContent:c.h+(st&&st.i===i?(st.d>0?' ▲':' ▼'):'')});
+    if(c.csv!==false&&!c.nosort){th.className='so';th.title='押すと並べ替え';th.onclick=()=>{SORT[id]={i,d:st&&st.i===i?-st.d:(c.desc?-1:1)};table(id,cols,rows,empty)}}hr.append(th)});
+  const tb=el('tbody');
+  for(const r of rs){const tr=el('tr');for(const c of cols){const td=el('td');if(c.cls)td.className=typeof c.cls==='function'?c.cls(r):c.cls;
+    if(c.n){const x=c.n(r);if(x!=null)td.append(...[].concat(x))}else td.textContent=c.v(r)??'';tr.append(td)}tb.append(tr)}
+  if(!rs.length)tb.append(el('tr',{},el('td',{colSpan:cols.length,className:'mu',textContent:empty||'データがありません'})));
+  t.append(el('thead',{},hr),tb);t._last={cols,rows:rs};
+}
+const csvq=v=>{v=String(v??'');return/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function download(name,lines){
+  const a=el('a',{href:URL.createObjectURL(new Blob(['﻿'+lines.map(r=>r.map(csvq).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})),download:name});
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function exportTable(id,name,msgId){const x=$(id)._last;if(!x||!x.rows.length)return say(msgId,'書き出すデータがありません','ng');
+  const cs=x.cols.filter(c=>c.csv!==false);download(name+'_'+ymd()+'.csv',[cs.map(c=>c.h),...x.rows.map(r=>cs.map(c=>(c.c||c.v)(r)))])}
+// 配布用カード(1枚に番号・氏名・合言葉)を印刷
+function printCards(title,rows){
+  const p=$('print');p.textContent='';
+  p.append(el('h3',{textContent:title+'('+rows.length+'人)'}),el('div',{className:'cards'},...rows.map(s=>el('div',{className:'card'},
+    el('div',{textContent:[s.school,s.grade].filter(Boolean).join(' ')||' '}),el('b',{textContent:s.name}),
+    el('div',{textContent:'生徒番号 '+s.number}),el('div',{},'合言葉 ',el('span',{className:'pc',textContent:s.passcode||'(未保存)'}))))));
+  window.print()}
+
+// ----- ログイン -----
+async function doLogin(auto){
+  SEC=auto||$('sec').value;if(!SEC)return;$('lb').disabled=true;
   const r=await api('students');$('lb').disabled=false;
-  if(!ok(r)){const m=$('lm');m.className='msg ng';m.textContent=msgOf(r);m.hidden=false;SEC='';return}
-  STU=r.students;$('sec').value='';$('login').hidden=true;$('app').hidden=false;renderStu();
+  if(!ok(r)){SEC='';store.set('');if(!auto)say('lm',msgOf(r),'ng');return}
+  store.set(SEC);setStudents(r);$('sec').value='';$('login').hidden=true;$('app').hidden=false;$('topr').hidden=false;$('lm').hidden=true;
+  $('dwarn').hidden=HAS_DATA;stamp();show(CUR);
 }
-$('lb').onclick=doLogin;$('sec').onkeydown=e=>{if(e.key==='Enter')doLogin()};
-$('out').onclick=()=>{SEC='';STU=[];$('app').hidden=true;$('login').hidden=false;$('msg').hidden=true};
+$('lb').onclick=()=>doLogin();$('sec').onkeydown=e=>{if(e.key==='Enter')doLogin()};
+$('out').onclick=()=>{SEC='';STU=[];LOADED={};store.set('');$('app').hidden=true;$('topr').hidden=true;$('login').hidden=false};
+$('rf').onclick=async()=>{$('rf').disabled=true;const r=await api('students');$('rf').disabled=false;
+  if(!ok(r))return say('m-'+CUR,msgOf(r),'ng');setStudents(r);LOADED={};stamp();show(CUR)};
+const stamp=()=>$('upd').textContent='最終更新 '+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+function setStudents(r){
+  STU=r.students||[];PCKEY=r.passcodeKey;
+  const sc=schools(),gr=grades();
+  $('schl').textContent='';sc.forEach(s=>$('schl').append(el('option',{value:s})));
+  for(const id of['fsch','ssch','hsch','isch'])opts($(id),sc,'すべての校舎');
+  opts($('wsch'),sc,'全校舎');
+  for(const id of['fgr','sgr','hgr'])opts($(id),gr,'すべての学年');
+  opts($('a-gr'),gr,'未設定');
+  const w=$('pcwarn');
+  if(STU.length&&!('passcode' in STU[0]))say('pcwarn','サーバーがまだ合言葉の表示に対応していません。新しいEdge Functionをデプロイすると表示されます。','ng');
+  else if(PCKEY===false)say('pcwarn','サーバーに PASSCODE_KEY が設定されていないため、合言葉を保存・表示できません。Edge FunctionのSecretsに追加してください。','ng');
+  else if(STU.some(s=>!s.passcode))say('pcwarn','「未保存」の生徒は、合言葉の表示に対応する前に登録された生徒です。「再発行」か「編集」で合言葉を設定し直すと表示されます。');
+  else w.hidden=true;
+}
 
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
-  for(const t of['stu','sum','weak','pick'])$('t-'+t).hidden=t!==b.dataset.t;
-  $('msg').hidden=true;if(b.dataset.t==='pick')loadPick();
-});
+// ----- タブ(開いたときに必要なデータだけ読み込む) -----
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>show(b.dataset.t));
+function show(t){
+  CUR=t;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+  for(const x of['stu','sum','use','hist','weak','pick'])$('t-'+x).hidden=x!==t;
+  if(t==='stu')renderStu();
+  else if(!LOADED[t]){LOADED[t]=true;({sum:loadSum,use:loadUse,hist:()=>loadHist(true),weak:loadWeak,pick:loadPick})[t]()}
+}
 
-// ----- 生徒 -----
-async function reload(){const r=await api('students');if(ok(r)){STU=r.students;renderStu()}else say(msgOf(r),true)}
+// ===== 生徒 =====
+async function reload(){const r=await api('students');if(ok(r)){setStudents(r);renderStu()}else say('m-stu',msgOf(r),'ng')}
+function stuRows(){
+  const q=$('flt').value.trim().toLowerCase(),sc=$('fsch').value,gr=$('fgr').value;
+  return STU.filter(s=>(!sc||s.school===sc)&&(!gr||s.grade===gr)&&(!q||s.number.toLowerCase().includes(q)||s.name.toLowerCase().includes(q))).sort(byNum);
+}
+function gradeSel(s){
+  const sel=el('select');opts(sel,grades(),'未設定');sel.value=s.grade||'';
+  sel.onchange=async()=>{sel.disabled=true;const r=await api('updateStudent',{number:s.number,grade:sel.value});sel.disabled=false;
+    if(ok(r)){s.grade=sel.value;say('m-stu',s.name+'さんの学年を「'+(sel.value||'未設定')+'」にしました','ok')}else{sel.value=s.grade||'';say('m-stu',msgOf(r),'ng')}};
+  return sel}
 function renderStu(){
-  const q=$('flt').value.trim().toLowerCase();
-  const rows=STU.filter(s=>!q||s.number.toLowerCase().includes(q)||s.name.toLowerCase().includes(q));
-  $('cnt').textContent=rows.length+' / '+STU.length+'人';
-  fill('sb',rows,(s,tr)=>{cell(tr,s.number);cell(tr,s.name);cell(tr,s.school);cell(tr,s.grade);
-    const td=cell(tr,'');
-    td.append(btn('合言葉を再発行','ghost',()=>reissue(s)),' ',btn('進捗リセット','ghost',()=>resetProg(s)),' ',btn('削除','ng',()=>del(s)))});
+  const rows=stuRows();$('cnt').textContent=rows.length+' / '+STU.length+'人';
+  const ed=s=>s.number===EDIT;
+  table('stbl',[
+    {h:'番号',v:s=>s.number},
+    {h:'氏名',v:s=>s.name,n:s=>ed(s)?el('input',{id:'e-name',value:s.name,style:'width:130px'}):s.name},
+    {h:'校舎',v:s=>s.school,n:s=>ed(s)?el('input',{id:'e-sch',value:s.school||'',style:'width:110px'},):s.school},
+    {h:'学年',v:s=>s.grade,n:s=>gradeSel(s)},
+    {h:'合言葉',v:s=>s.passcode||'',n:s=>ed(s)?el('input',{id:'e-pc',placeholder:'変えるときだけ入力',style:'width:140px'}):s.passcode?el('span',{className:'pc',textContent:s.passcode}):el('span',{className:'mu',textContent:'未保存'})},
+    {h:'登録日',v:s=>fmtD(s.created_at),s:s=>s.created_at},
+    {h:'操作',csv:false,n:s=>ed(s)?[btn('保存','',()=>saveEdit(s)),' ',btn('キャンセル','ghost',()=>{EDIT=null;renderStu()})]
+      :[btn('編集','ghost',()=>{EDIT=s.number;renderStu();$('e-name').focus()}),' ',btn('合言葉を再発行','ghost',()=>reissue(s)),' ',btn('進捗リセット','ghost',()=>resetProg(s)),' ',btn('削除','ng',()=>del(s))]},
+  ],rows,STU.length?'条件に合う生徒がいません':'生徒が登録されていません');
+  const sch=$('e-sch');if(sch)sch.setAttribute('list','schl');
 }
-$('flt').oninput=renderStu;
+for(const id of['flt','fsch','fgr'])$(id)[id==='flt'?'oninput':'onchange']=renderStu;
+async function saveEdit(s){
+  const name=$('e-name').value.trim(),school=$('e-sch').value.trim(),pc=$('e-pc').value.trim();
+  if(!name)return say('m-stu','氏名は空にできません','ng');
+  if(pc&&pc.length<4)return say('m-stu','合言葉は4文字以上にしてください','ng');
+  if(pc&&!confirm(s.name+'さんの合言葉を「'+pc+'」に変えます。今の合言葉は使えなくなり、ログイン中の端末も外れます。'))return;
+  const r=await api('updateStudent',{number:s.number,name,school,...(pc?{passcode:pc}:{})});
+  if(!ok(r))return say('m-stu',msgOf(r),'ng');
+  if(pc&&!r.passcodeSet){say('m-stu','氏名・校舎は保存しましたが、サーバーが古いため合言葉は変わっていません。新しいEdge Functionをデプロイしてください。','ng')}
+  else say('m-stu',s.name+'さんの情報を保存しました'+(pc?'(合言葉も変更)':''),'ok');
+  EDIT=null;await reload();
+}
 async function reissue(s){
   if(!confirm(s.name+'さんの合言葉を再発行します。今の合言葉は使えなくなり、ログイン中の端末も外れます。'))return;
   const r=await api('resetPasscode',{number:s.number});
-  if(!ok(r))return say(msgOf(r),true);
-  const p=document.createElement('div');p.className='pc';p.textContent=r.passcode;
-  say(s.name+'さんの新しい合言葉(この画面を閉じると再表示できません):',false,p);
+  if(!ok(r))return say('m-stu',msgOf(r),'ng');
+  say('m-stu',s.name+'さんの新しい合言葉:'+r.passcode,'ok');
+  showDist([{...s,passcode:r.passcode}],true);await reload();
 }
 async function resetProg(s){
   if(!confirm(s.name+'さんの「覚えた」状態をすべてリセットします。学習の履歴は残ります。'))return;
-  const r=await api('resetProgress',{number:s.number});say(ok(r)?s.name+'さんの進捗をリセットしました':msgOf(r),!ok(r));
+  const r=await api('resetProgress',{number:s.number});say('m-stu',ok(r)?s.name+'さんの進捗をリセットしました':msgOf(r),ok(r)?'ok':'ng');
 }
 async function del(s){
   if(!confirm(s.name+'さん('+s.number+')を削除します。学習記録もすべて消え、元に戻せません。'))return;
   const r=await api('deleteStudent',{number:s.number});
-  if(ok(r)){say(s.name+'さんを削除しました');reload()}else say(msgOf(r),true);
+  if(ok(r)){say('m-stu',s.name+'さんを削除しました','ok');reload()}else say('m-stu',msgOf(r),'ng');
 }
-$('addb').onclick=async()=>{
-  const lines=$('add').value.split('\n').map(x=>x.trim()).filter(Boolean);
-  const list=lines.map(l=>{const[a,b,c,d,e]=l.split(/[,，\t]/).map(x=>x.trim());return{number:a,name:b,school:c||'',grade:d||'',passcode:e}});
-  if(!list.length)return say('追加する生徒を入力してください',true);
-  $('addb').disabled=true;const r=await api('addStudents',{students:list});$('addb').disabled=false;
-  if(!ok(r))return say(msgOf(r),true);
-  say('追加:'+r.added.length+'人'+(r.skipped.length?'/ すでにあるため追加しなかった番号:'+r.skipped.join('、'):''));
-  $('add').value='';reload();
+const STU_CSV_HEAD=['生徒番号','氏名','合言葉','学年','校舎'];
+const stuCsv=s=>[s.number,s.name,s.passcode||'',s.grade||'',s.school||''];
+$('scsv').onclick=()=>{const rows=stuRows();if(!rows.length)return say('m-stu','書き出す生徒がいません','ng');download('students_'+ymd()+'.csv',[STU_CSV_HEAD,...rows.map(stuCsv)])};
+$('sprint').onclick=()=>{const rows=stuRows();if(!rows.length)return say('m-stu','印刷する生徒がいません','ng');
+  const t=[$('fsch').value,$('fgr').value].filter(Boolean).join(' ');printCards('合言葉の配布用'+(t?'('+t+')':''),rows)};
+
+// 追加・再発行した生徒の一覧(その場で配れるように)
+function showDist(list,append){
+  DIST=append?[...DIST.filter(x=>!list.some(y=>y.number===x.number)),...list]:list;
+  $('distp').hidden=!DIST.length;
+  table('dtbl',[{h:'生徒番号',v:s=>s.number},{h:'氏名',v:s=>s.name},{h:'校舎',v:s=>s.school},{h:'学年',v:s=>s.grade},{h:'合言葉',v:s=>s.passcode,cls:'pc'}],DIST);
+}
+$('dprint').onclick=()=>printCards('合言葉の配布用',DIST);
+$('dcsv').onclick=()=>download('new_students_'+ymd()+'.csv',[STU_CSV_HEAD,...DIST.map(stuCsv)]);
+$('dclose').onclick=()=>{DIST=[];$('distp').hidden=true};
+
+// 入力のチェック(サーバーと同じ規則)。問題があれば理由を返す
+function checkStu(s,seen){
+  if(!/^[0-9A-Za-z_-]{1,20}$/.test(s.number))return'生徒番号は半角英数字(20文字まで)';
+  if(!s.name||s.name.length>40)return'氏名がありません';
+  if(s.passcode.length<4||s.passcode.length>64)return'合言葉は4文字以上';
+  if(seen&&seen.has(s.number))return'ファイル内で番号が重複';
+  if(STU.some(x=>x.number===s.number))return'登録済み(追加しません)';
+  return'';
+}
+async function addList(list,msgId){
+  let added=[],skipped=[];
+  for(let i=0;i<list.length;i+=500){
+    const r=await api('addStudents',{students:list.slice(i,i+500)});
+    if(!ok(r)){say(msgId,msgOf(r)+(added.length?'(それまでに'+added.length+'人追加済み)':''),'ng');break}
+    added=added.concat(r.added);skipped=skipped.concat(r.skipped);
+  }
+  if(added.length){showDist(list.filter(s=>added.includes(s.number)));say(msgId,added.length+'人を追加しました'+(skipped.length?'\nすでにあるため追加しなかった番号:'+skipped.join('、'):'')+'\n合言葉の一覧は上の「追加・再発行した生徒の合言葉」から印刷できます。','ok')}
+  else if(skipped.length)say(msgId,'すべて登録済みのため追加しませんでした:'+skipped.join('、'),'ng');
+  await reload();return added;
+}
+$('a-btn').onclick=async()=>{
+  const s={number:$('a-num').value.trim(),name:$('a-name').value.trim(),school:$('a-sch').value.trim(),grade:$('a-gr').value,passcode:$('a-pc').value.trim()||genPc()};
+  const bad=checkStu(s);if(bad)return say('m-add',bad,'ng');
+  $('a-btn').disabled=true;const added=await addList([s],'m-add');$('a-btn').disabled=false;
+  if(added.length){$('a-num').value='';$('a-name').value='';$('a-pc').value='';$('a-num').focus()}
 };
 
-// ----- 成績 -----
-const dayEnd=v=>v?new Date(new Date(v+'T00:00:00').getTime()+86400e3).toISOString():undefined;
-const dayStart=v=>v?new Date(v+'T00:00:00').toISOString():undefined;
-$('sumb').onclick=async()=>{
-  const b={from:dayStart($('from').value),to:dayEnd($('to').value)};
+// CSV
+function parseCsv(text){
+  const rows=[];let row=[],f='',q=false;const s=text.replace(/\r\n?/g,'\n');
+  for(let i=0;i<s.length;i++){const c=s[i];
+    if(q){if(c==='"'){if(s[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else f+=c}
+  if(f.length||row.length){row.push(f);rows.push(row)}
+  return rows.filter(r=>r.some(x=>x.trim()!==''));
+}
+function decode(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('shift_jis').decode(buf)}}
+$('tmpl').onclick=()=>download('students_template.csv',[STU_CSV_HEAD,['2001','山田太郎','','中2','本校'],['2002','佐藤花子','4821','中1','本校']]);
+$('csvf').onchange=async()=>{
+  const f=$('csvf').files[0];IMPORT=null;$('impv').hidden=true;say('m-imp','');if(!f)return;
+  const rows=parseCsv(decode(await f.arrayBuffer()).replace(/^﻿/,''));
+  if(rows.length<2)return say('m-imp','データが見つかりませんでした(1行目は見出し、2行目から生徒)','ng');
+  const h=rows[0].map(x=>x.trim()),ix=k=>h.findIndex(x=>k.includes(x));
+  const I={number:ix(['生徒番号','番号']),name:ix(['氏名','名前']),passcode:ix(['合言葉','パスワード']),grade:ix(['学年']),school:ix(['校舎'])};
+  if(I.number<0||I.name<0)return say('m-imp','1行目の見出しに「生徒番号」と「氏名」が必要です','ng');
+  const get=(r,k)=>I[k]<0?'':(r[I[k]]||'').trim(),seen=new Set();
+  const list=rows.slice(1).map((r,i)=>{const s={line:i+2,number:get(r,'number'),name:get(r,'name'),school:get(r,'school'),grade:get(r,'grade'),passcode:get(r,'passcode')};
+    s.auto=!s.passcode;if(s.auto)s.passcode=genPc();s.err=checkStu(s,seen);seen.add(s.number);return s});
+  const good=list.filter(s=>!s.err);IMPORT=good;
+  table('itbl',[{h:'行',v:s=>s.line},{h:'生徒番号',v:s=>s.number},{h:'氏名',v:s=>s.name},{h:'合言葉',v:s=>s.passcode+(s.auto?'(自動)':''),cls:'pc'},{h:'学年',v:s=>s.grade},{h:'校舎',v:s=>s.school},
+    {h:'確認',v:s=>s.err||'OK',cls:s=>s.err?'red':'grn'}],list);
+  $('impv').hidden=false;$('ibtn').disabled=!good.length;$('ibtn').textContent='この内容で登録する('+good.length+'人)';
+  say('m-imp',list.length+'行を読み込みました。登録できるのは'+good.length+'人です'+(list.length>good.length?'(赤字の行は登録しません)':'')+'。内容を確かめて「登録する」を押してください。',good.length?'':'ng');
+};
+$('icancel').onclick=()=>{IMPORT=null;$('impv').hidden=true;$('csvf').value='';say('m-imp','')};
+$('ibtn').onclick=async()=>{
+  if(!IMPORT||!IMPORT.length)return;$('ibtn').disabled=true;
+  await addList(IMPORT.map(({number,name,school,grade,passcode})=>({number,name,school,grade,passcode})),'m-imp');
+  IMPORT=null;$('impv').hidden=true;$('csvf').value='';
+};
+
+// ===== 成績 =====
+function period(){const v=$('per').value;
+  if(v==='c'){const f=$('from').value,t=$('to').value;return{from:f?new Date(f+'T00:00:00').toISOString():undefined,to:t?new Date(new Date(t+'T00:00:00').getTime()+86400e3).toISOString():undefined}}
+  return v==='0'?{}:{from:daysAgo(Number(v))}}
+let SUM=null;
+async function loadSum(){
+  say('m-sum','読み込み中…');const b=period();
   const[a,u]=await Promise.all([api('adminSummary',b),api('adminUnits',b)]);
-  if(!ok(a)||!ok(u))return say(msgOf(ok(a)?u:a),true);
-  $('msg').hidden=true;
-  fill('ssb',a.rows,(s,tr)=>{cell(tr,s.number);cell(tr,s.name);cell(tr,s.school);cell(tr,s.grade);cell(tr,s.answers);cell(tr,pct(s.correct,s.answers));cell(tr,s.mastered);cell(tr,fmt(s.last_at))});
-  fill('usb',u.rows,(s,tr)=>{cell(tr,s.unit_id||'(範囲なし)');cell(tr,s.answers);cell(tr,pct(s.correct,s.answers));cell(tr,s.students)});
-};
-
-// ----- 苦手問題 -----
-$('wb').onclick=async()=>{
-  const r=await api('adminWeak',{limit:Number($('wlim').value)||30,school:$('wsch').value.trim()||null});
-  if(!ok(r))return say(msgOf(r),true);$('msg').hidden=true;
-  fill('wbb',r.rows,(s,tr)=>{cell(tr,s.question_id);cell(tr,s.unit_id);cell(tr,s.wrong);cell(tr,s.total);cell(tr,pct(s.wrong,s.total));cell(tr,s.students)});
-};
-
-// ----- おすすめ単元 -----
-async function loadPick(){
-  const r=await api('pickupsAdmin');if(!ok(r))return say(msgOf(r),true);
-  fill('pbb',r.pickups,(p,tr)=>{cell(tr,p.unit_id);cell(tr,p.school||'全体');cell(tr,p.grade||'全体');cell(tr,'').append(btn('削除','ng',async()=>{const x=await api('deletePickup',{id:p.id});if(ok(x))loadPick();else say(msgOf(x),true)}))});
+  if(!ok(a)||!ok(u)){LOADED.sum=false;return say('m-sum',msgOf(ok(a)?u:a),'ng')}
+  say('m-sum','');SUM={a:nums(a.rows,['answers','correct','mastered']),u:nums(u.rows,['answers','correct','students'])};renderSum();
 }
-$('pb').onclick=async()=>{
-  const r=await api('addPickup',{unitId:$('pu').value.trim(),school:$('ps').value.trim()||null,grade:$('pg').value.trim()||null});
-  if(!ok(r))return say(msgOf(r),true);$('pu').value='';$('msg').hidden=true;loadPick();
+function renderSum(){
+  if(!SUM)return;const sc=$('ssch').value,gr=$('sgr').value,m=new Map(SUM.a.map(r=>[r.number,r]));
+  // 一度も答えていない生徒も0件として並べる
+  const rows=STU.filter(s=>(!sc||s.school===sc)&&(!gr||s.grade===gr)).sort(byNum).map(s=>({...s,answers:0,correct:0,mastered:0,last_at:null,...(m.get(s.number)||{}),name:s.name,school:s.school,grade:s.grade}));
+  const tot=rows.reduce((t,r)=>(t.a+=r.answers,t.c+=r.correct,t.p+=r.answers>0?1:0,t),{a:0,c:0,p:0});
+  $('sstat').textContent='';
+  [[rows.length+'人','対象の生徒'],[tot.p+'人','この期間に学習した人'],[tot.a.toLocaleString(),'回答数'],[pctS(pct(tot.c,tot.a)),'正答率']].forEach(([b,s])=>$('sstat').append(el('div',{className:'stat'},el('b',{textContent:b}),el('span',{textContent:s}))));
+  table('sstbl',[{h:'番号',v:r=>r.number},{h:'氏名',v:r=>r.name},{h:'校舎',v:r=>r.school},{h:'学年',v:r=>r.grade},
+    {h:'回答数',v:r=>r.answers,cls:'num',desc:1},{h:'正答率',v:r=>pctS(pct(r.correct,r.answers)),s:r=>pct(r.correct,r.answers),cls:'num'},
+    {h:'覚えた問題',v:r=>r.mastered,cls:'num',desc:1},{h:'最終回答',v:r=>fmt(r.last_at),s:r=>r.last_at,desc:1}],rows);
+  const us=$('usub').value;
+  table('ustbl',[{h:'教科',v:r=>uSub(r.unit_id)},{h:'単元',v:r=>uName(r.unit_id)},{h:'単元ID',v:r=>r.unit_id||''},
+    {h:'回答数',v:r=>r.answers,cls:'num',desc:1},{h:'正答率',v:r=>pctS(pct(r.correct,r.answers)),s:r=>pct(r.correct,r.answers),cls:'num'},{h:'取り組んだ生徒数',v:r=>r.students,cls:'num',desc:1}],
+    SUM.u.filter(r=>!us||uSub(r.unit_id)===us));
+}
+$('per').onchange=()=>{$('perc').hidden=$('per').value!=='c';if($('per').value!=='c')loadSum()};
+$('from').onchange=$('to').onchange=loadSum;
+for(const id of['ssch','sgr','usub'])$(id).onchange=renderSum;
+$('sscsv').onclick=()=>exportTable('sstbl','summary_students','m-sum');
+$('uscsv').onclick=()=>exportTable('ustbl','summary_units','m-sum');
+
+// ===== 利用状況 =====
+let USE=null;
+async function loadUse(){
+  say('m-use','読み込み中…');
+  const[w,m,all]=await Promise.all([api('adminSummary',{from:daysAgo(7)}),api('adminSummary',{from:daysAgo(30)}),api('adminSummary',{})]);
+  if(!ok(w)||!ok(m)||!ok(all)){LOADED.use=false;return say('m-use',msgOf([w,m,all].find(x=>!ok(x))),'ng')}
+  say('m-use','');const act=r=>new Set(nums(r.rows,['answers']).filter(x=>x.answers>0).map(x=>x.number));
+  USE={w:act(w),m:act(m),last:new Map(nums(all.rows,['answers']).map(x=>[x.number,x.answers>0?x.last_at:null]))};renderUse();
+}
+function renderUse(){
+  if(!USE)return;
+  const groups=[...schools().map(s=>[s,STU.filter(x=>x.school===s)]),...(STU.some(x=>!x.school)?[['(校舎未設定)',STU.filter(x=>!x.school)]]:[]),['合計',STU]];
+  table('utbl',[{h:'校舎',v:g=>g[0]},{h:'在籍',v:g=>g[1].length,cls:'num'},
+    {h:'直近7日 学習した人',v:g=>g.w,cls:'num'},{h:'率',v:g=>pctS(pct(g.w,g[1].length)),s:g=>pct(g.w,g[1].length),cls:g=>'num '+rate(pct(g.w,g[1].length))},
+    {h:'直近30日 学習した人',v:g=>g.m,cls:'num'},{h:'率',v:g=>pctS(pct(g.m,g[1].length)),s:g=>pct(g.m,g[1].length),cls:g=>'num '+rate(pct(g.m,g[1].length))},
+    {h:'一度も学習していない',v:g=>g.n,cls:'num'}],
+    groups.map(g=>Object.assign(g,{w:g[1].filter(s=>USE.w.has(s.number)).length,m:g[1].filter(s=>USE.m.has(s.number)).length,n:g[1].filter(s=>!USE.last.get(s.number)).length})));
+  renderIdle();
+}
+const rate=r=>r==null?'':r>=60?'grn':r<30?'red':'';
+function renderIdle(){
+  const d=Number($('idays').value),sc=$('isch').value;
+  const rows=STU.filter(s=>!sc||s.school===sc).map(s=>({...s,last:USE.last.get(s.number)||null})).filter(s=>d<0?!s.last:(!s.last||since(s.last)>=d))
+    .sort((a,b)=>(a.last?new Date(a.last):0)-(b.last?new Date(b.last):0)||byNum(a,b));
+  $('icnt').textContent=rows.length+'人';
+  table('itbl2',[{h:'番号',v:s=>s.number},{h:'氏名',v:s=>s.name},{h:'校舎',v:s=>s.school},{h:'学年',v:s=>s.grade},
+    {h:'最終回答',v:s=>s.last?fmt(s.last):'記録なし',s:s=>s.last},{h:'経過日数',v:s=>s.last?since(s.last)+'日':'-',s:s=>s.last?since(s.last):1e9,cls:'num',desc:1}],rows,'該当する生徒はいません');
+}
+$('idays').onchange=$('isch').onchange=()=>USE&&renderIdle();
+$('icsv').onclick=()=>exportTable('itbl2','idle_students','m-use');
+
+// ===== 学習履歴 =====
+let HIST=[];
+async function loadHist(first){
+  if(first)HIST=[];say('m-hist','読み込み中…');$('hmore').disabled=true;
+  const r=await api('adminSessions',{limit:200,offset:HIST.length});$('hmore').disabled=false;
+  if(!ok(r)){if(first)LOADED.hist=false;return say('m-hist',msgOf(r),'ng')}
+  say('m-hist','');HIST=HIST.concat(r.sessions||[]);$('hmore').hidden=(r.sessions||[]).length<200;renderHist();
+}
+function renderHist(){
+  const q=$('hq').value.trim().toLowerCase(),sc=$('hsch').value,gr=$('hgr').value,sb=$('hsub').value,sm=SMAP();
+  const rows=HIST.map(h=>{const s=sm.get(h.student_number)||{};return{...h,name:h.students?.name||s.name||'(削除済み)',school:s.school||'',grade:s.grade||''}})
+    .filter(h=>(!sc||h.school===sc)&&(!gr||h.grade===gr)&&(!sb||uSub(h.unit_id)===sb)&&(!q||h.student_number.toLowerCase().includes(q)||h.name.toLowerCase().includes(q)));
+  $('hcnt').textContent='読み込んだ'+HIST.length+'件のうち'+rows.length+'件';
+  table('htbl',[{h:'日時',v:h=>fmt(h.started_at),s:h=>h.started_at,desc:1},{h:'番号',v:h=>h.student_number},{h:'氏名',v:h=>h.name},{h:'校舎',v:h=>h.school},{h:'学年',v:h=>h.grade},
+    {h:'教科',v:h=>uSub(h.unit_id)},{h:'単元',v:h=>uName(h.unit_id)},{h:'正答/問題',v:h=>h.correct_count+'/'+h.question_count,s:h=>h.question_count,cls:'num'},
+    {h:'正答率',v:h=>pctS(pct(h.correct_count,h.question_count)),s:h=>pct(h.correct_count,h.question_count),cls:'num'}],rows);
+}
+for(const id of['hsch','hgr','hsub'])$(id).onchange=renderHist;$('hq').oninput=renderHist;
+$('hmore').onclick=()=>loadHist(false);
+$('hcsv').onclick=()=>exportTable('htbl','history','m-hist');
+
+// ===== 苦手問題 =====
+let WEAK=[];
+async function loadWeak(){
+  say('m-weak','読み込み中…');
+  const r=await api('adminWeak',{limit:Number($('wlim').value)||50,school:$('wsch').value||null});
+  if(!ok(r)){LOADED.weak=false;return say('m-weak',msgOf(r),'ng')}
+  say('m-weak','');WEAK=nums(r.rows,['wrong','total','students']);renderWeak();
+}
+function renderWeak(){
+  const sb=$('wsub').value,Q=id=>QMAP.get(id);
+  table('wtbl',[{h:'教科',v:r=>uSub(r.unit_id)},{h:'単元',v:r=>uName(r.unit_id)},
+    {h:'問題',v:r=>{const q=Q(r.question_id);return q?q.q+(q.s?'\n'+q.s:''):r.question_id+'(問題データにありません)'},cls:'wrap'},
+    {h:'正解',v:r=>{const q=Q(r.question_id);return q?qAns(q):''},cls:'wrap'},{h:'形式',v:r=>Q(r.question_id)?.f||''},
+    {h:'誤答率',v:r=>pctS(pct(r.wrong,r.total)),s:r=>pct(r.wrong,r.total),cls:'num',desc:1},{h:'誤答/回答',v:r=>r.wrong+'/'+r.total,s:r=>r.wrong,cls:'num',desc:1},
+    {h:'誤答した生徒数',v:r=>r.students,cls:'num',desc:1},{h:'問題ID',v:r=>r.question_id}],WEAK.filter(r=>!sb||uSub(r.unit_id)===sb));
+}
+$('wsch').onchange=$('wlim').onchange=loadWeak;$('wsub').onchange=renderWeak;
+$('wcsv').onclick=()=>exportTable('wtbl','weak_questions','m-weak');
+
+// ===== おすすめ単元 =====
+let PICK=[];
+async function loadPick(){
+  const r=await api('pickupsAdmin');if(!ok(r)){LOADED.pick=false;return say('m-pick',msgOf(r),'ng')}
+  say('m-pick','');PICK=r.pickups||[];renderPick();
+}
+const pkGroups=s=>s==='理科'?[1,2,3].filter(g=>UNITS.some(u=>u.s===s&&u.grade===g)).map(g=>[String(g),'中'+g]):[...new Set(UNITS.filter(u=>u.s===s).map(u=>u.f))];
+function pkUnits(){opts($('pk-u'),UNITS.filter(u=>u.s===$('pk-s').value&&($('pk-s').value==='理科'?String(u.grade)===$('pk-g').value:u.f===$('pk-g').value)).map(u=>[u.id,($('pk-s').value==='理科'?u.f+' ':'')+u.n+'. '+u.name]));pkPrev()}
+function pkSubj(){$('pk-gl').firstChild.textContent=$('pk-s').value==='理科'?'学年':'分野';opts($('pk-g'),pkGroups($('pk-s').value));pkUnits()}
+$('pk-s').onchange=pkSubj;$('pk-g').onchange=pkUnits;$('pk-u').onchange=pkPrev;
+function checks(id,list,allLabel){
+  const box=$(id),prev=new Set([...box.querySelectorAll('input:checked')].map(x=>x.value));box.textContent='';
+  const mk=(v,l)=>{const c=el('input',{type:'checkbox',value:v,checked:prev.size?prev.has(v):v==='*'});c.onchange=()=>{if(v==='*'&&c.checked)box.querySelectorAll('input').forEach(x=>{if(x!==c)x.checked=false});else if(c.checked)box.querySelector('input[value="*"]').checked=false;pkPrev()};return el('label',{className:'ck'},c,l)};
+  box.append(mk('*',allLabel),...list.map(x=>mk(x,x)));
+}
+const picked=id=>{const v=[...$(id).querySelectorAll('input:checked')].map(x=>x.value);return!v.length||v.includes('*')?[null]:v};
+function pkCombos(){const u=$('pk-u').value;return picked('pk-sch').flatMap(s=>picked('pk-gr').map(g=>({unit_id:u,school:s,grade:g})))}
+const samePk=(a,b)=>a.unit_id===b.unit_id&&(a.school||null)===(b.school||null)&&(a.grade||null)===(b.grade||null);
+function pkPrev(){
+  const c=pkCombos(),dup=c.filter(x=>PICK.some(p=>samePk(p,x))).length;
+  $('pk-prev').textContent=$('pk-u').value?'「'+uName($('pk-u').value)+'」を '+c.map(x=>(x.school||'全校舎')+'・'+(x.grade||'全学年')).join(' / ')+' に登録します'+(dup?'(うち'+dup+'件は登録済みのため追加しません)':''):'単元を選んでください';
+}
+function renderPick(){
+  const sc=schools(),gr=grades();
+  checks('pk-sch',sc,'全校舎');checks('pk-gr',gr,'全学年');
+  if(!$('pk-g').options.length)pkSubj();else pkPrev();
+  // 校舎×学年の表
+  const rowsS=[...sc,...(STU.some(s=>!s.school)?['']:[])];
+  const t=$('mtbl');t.textContent='';
+  t.append(el('thead',{},el('tr',{},el('th',{textContent:'校舎'}),...gr.map(g=>el('th',{textContent:g})))));
+  const tb=el('tbody');
+  for(const s of rowsS){const tr=el('tr',{},el('td',{},el('b',{textContent:s||'(校舎未設定)'})));
+    for(const g of gr){const n=STU.filter(x=>(x.school||'')===s&&(x.grade||'')===g).length;
+      const items=PICK.filter(p=>(!p.school||p.school===s)&&(!p.grade||p.grade===g));
+      const td=el('td');
+      for(const p of items){const tag=!p.school&&!p.grade?'全体共通':!p.school?'全校舎共通':!p.grade?'全学年共通':'';
+        td.append(el('span',{className:'it'},uName(p.unit_id),tag?el('small',{textContent:' ・'+tag}):''))}
+      if(!items.length)td.append(n?el('span',{className:'red',textContent:'設定なし'}):el('span',{className:'mu',textContent:'—'}));
+      td.append(el('div',{className:'n',textContent:n+'人'}));tr.append(td)}
+    tb.append(tr)}
+  if(!rowsS.length)tb.append(el('tr',{},el('td',{colSpan:gr.length+1,className:'mu',textContent:'生徒が登録されていません'})));
+  t.append(tb);
+  table('ptbl',[{h:'教科',v:p=>uSub(p.unit_id)},{h:'単元',v:p=>uName(p.unit_id),cls:p=>UMAP.has(p.unit_id)?'':'red'},{h:'校舎',v:p=>p.school||'全校舎'},{h:'学年',v:p=>p.grade||'全学年'},
+    {h:'登録日',v:p=>fmtD(p.created_at),s:p=>p.created_at},
+    {h:'',csv:false,n:p=>btn('削除','ng',async()=>{if(!confirm('「'+uName(p.unit_id)+'」('+(p.school||'全校舎')+'・'+(p.grade||'全学年')+')を削除します。'))return;
+      const x=await api('deletePickup',{id:p.id});if(ok(x)){say('m-pick','削除しました','ok');loadPick()}else say('m-pick',msgOf(x),'ng')})}],PICK,'まだ登録されていません');
+}
+$('pk-add').onclick=async()=>{
+  if(!$('pk-u').value)return say('m-pk','単元を選んでください','ng');
+  const todo=pkCombos().filter(x=>!PICK.some(p=>samePk(p,x)));
+  if(!todo.length)return say('m-pk','選んだ組み合わせはすべて登録済みです','ng');
+  $('pk-add').disabled=true;let n=0,fail=0;
+  for(const x of todo){const r=await api('addPickup',{unitId:x.unit_id,school:x.school,grade:x.grade});ok(r)?n++:fail++}
+  $('pk-add').disabled=false;
+  say('m-pk',n+'件登録しました'+(fail?'('+fail+'件は失敗)':''),fail?'ng':'ok');loadPick();
 };
-</script></main></body></html>
+
+// 再読み込みしてもログインを保つ
+const saved=store.get();if(saved)doLogin(saved);
+</script></body></html>
