@@ -55,9 +55,6 @@ details{border-bottom:1px solid var(--ln);padding:6px 0}summary{cursor:pointer;f
 <button class="btn" id="hb" hidden style="padding:4px 14px">履歴</button>
 <nav class="steps" id="steps" hidden><span>準備</span><span>入室待ち</span><span>授業中</span><span>結果</span></nav></header>
 <main>
-<section id="login" class="panel"><h2>ログイン</h2><p class="hint">講師の合言葉を入力してください。</p>
-  <div style="display:flex;gap:8px;max-width:420px"><input id="sec" type="password" autocomplete="current-password" placeholder="講師の合言葉"><button class="btn main" id="lb" style="font-size:16px;padding:8px 22px">ログイン</button></div><p class="msg" id="lm"></p></section>
-
 <section id="setup" class="panel" hidden><h2>授業を準備する</h2><p class="hint">出題する単元と形式を選んで、ルームを作成します。</p>
   <div class="form">
     <div><label class="f" for="sub">教科</label><select id="sub"></select></div>
@@ -98,7 +95,8 @@ details{border-bottom:1px solid var(--ln);padding:6px 0}summary{cursor:pointer;f
 <script>
 const API_URL='https://fmcpuvelgxectfxtzzzg.supabase.co/functions/v1/swift-worker', API_KEY='sb_publishable_4yBG3IdgkaFaz98k3ct7vw_cvjNs6xK'; // ← 導入時にSupabaseのFunction URLと公開キーを設定
 const FM=['入力','反応式','ボタン','複数選択','穴埋め'];
-let SEC='', R=null, last={participants:[],answers:[],full:false}, fullAt=0, started=false;
+const SEC=''; /* ← 合言葉(ADMIN_SECRET)をここに設定。画面での入力は不要になりました */
+let R=null, last={participants:[],answers:[],full:false}, fullAt=0, started=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const E={forbidden:'合言葉が違うか、しばらくロックされています',bad_questions:'問題の形式が不正です',bad_op:'いまの状態ではその操作はできません',no_room:'ルームが見つかりません',code_failed:'コードを作れませんでした。もう一度お試しください'};
@@ -111,16 +109,6 @@ const save=()=>{try{sessionStorage.setItem('quiz_live',JSON.stringify(R))}catch(
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const fdt=t=>new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 
-/* ---- ログイン ---- */
-async function doLogin(){
-  SEC=$('sec').value;if(!SEC)return;$('lb').disabled=true;
-  const r=await api('classLog',{days:1});$('lb').disabled=false;
-  if(r.result!=='success'){$('lm').textContent=msgOf(r);SEC='';return}
-  $('sec').value='';$('login').hidden=true;$('hb').hidden=false;
-  let s=null;try{s=JSON.parse(sessionStorage.getItem('quiz_live')||'null')}catch(e){}
-  if(s&&s.roomId){R=s;enterRoom()}else{$('setup').hidden=false;$('steps').hidden=false;mark(0);fillSub()}
-}
-$('lb').onclick=doLogin;$('sec').onkeydown=e=>{if(e.key==='Enter')doLogin()};
 function mark(p){document.querySelectorAll('#steps span').forEach((e,i)=>e.className=i===p?'on':'')}
 
 /* ---- 準備 ---- */
@@ -269,4 +257,11 @@ $('csv').onclick=()=>{
   const rows=[['日時','授業','生徒番号','名前','問題番号','問題','正解','回答','正誤','回答時間(ms)']].concat(LOG.rows.map(a=>[a.created_at,a.room.title,a.student_number,a.name,a.q_index+1,a.question_text,a.correct_text,a.chosen,a.is_correct?'○':'×',a.time_ms]));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='class_log_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
 };
+
+/* ---- 起動(合言葉の入力なし) ---- */
+(function boot(){
+  $('hb').hidden=false;
+  let s=null;try{s=JSON.parse(sessionStorage.getItem('quiz_live')||'null')}catch(e){}
+  if(s&&s.roomId){R=s;enterRoom()}else{$('setup').hidden=false;$('steps').hidden=false;mark(0);fillSub()}
+})();
 </script></body></html>
