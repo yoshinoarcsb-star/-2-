@@ -95,7 +95,7 @@ details{border-bottom:1px solid var(--ln);padding:6px 0}summary{cursor:pointer;f
 <script>
 const API_URL='https://fmcpuvelgxectfxtzzzg.supabase.co/functions/v1/swift-worker', API_KEY='sb_publishable_4yBG3IdgkaFaz98k3ct7vw_cvjNs6xK'; // ← 導入時にSupabaseのFunction URLと公開キーを設定
 const FM=['入力','反応式','ボタン','複数選択','穴埋め'];
-const SEC=''; /* ← 合言葉(ADMIN_SECRET)をここに設定。画面での入力は不要になりました */
+const SEC='tomato03'; /* ← 合言葉(ADMIN_SECRET)をここに設定。画面での入力は不要になりました */
 let R=null, last={participants:[],answers:[],full:false}, fullAt=0, started=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
